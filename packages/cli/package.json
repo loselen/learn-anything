@@ -1,0 +1,9 @@
+{
+  "name": "@learn-anything/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@learn-anything/core": "workspace:*"
+  }
+}

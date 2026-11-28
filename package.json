@@ -1,0 +1,15 @@
+{
+  "name": "learn-anything",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/cli",
+    "build": "bun build --compile packages/cli/src/main.ts --outfile dist/learn",
+    "release:build": "bun scripts/build-release.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

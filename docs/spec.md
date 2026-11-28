@@ -1,0 +1,205 @@
+# learn-anything — personal tutor skill set
+
+A skillset that turns an AI agent into a personal tutor. The interface today is an agent (any agent that runs Agent Skills); later it becomes a full-stack web app (and possibly mobile).
+
+Status: design agreed, not yet implemented.
+
+---
+
+## 1. Packaging
+
+- Skills are written in the open **Agent Skills** format (`SKILL.md` folders) so any agent can install them.
+- A thin **Claude Code plugin** named `learn-anything` wraps the same folders for one-command install in Claude Code.
+- Skills contain nothing Claude-specific. Multiple-choice questions use `AskUserQuestion` when available, otherwise numbered plain-text options plus a free-text option.
+
+### Skills
+
+| Skill | Role |
+|---|---|
+| `learn` | Orchestrator and entry point. Runs `learn status`, routes the request, delegates to phase skills. |
+| `learn-clarify` | Clarify phase. |
+| `learn-check` | Check phase. |
+| `learn-map` | Map phase (draft and finalize). |
+| `learn-teach` | Teach phase. |
+| `learn-activity` | Designs activities, grounded in Pólya's *How to Solve It*. |
+
+Skills use the `learn-` prefix because agents outside Claude Code don't namespace skills by plugin; bare names like `check` or `teach` would collide.
+
+### CLI
+
+- Single binary `learn`, written in **TypeScript**, compiled with **Bun** (`bun build --compile`, built-in SQLite).
+- Domain logic (mastery updates, review scheduling, check inference, frontier) is pure TypeScript with no storage code, so the future TypeScript web backend can reuse it. Revisit Go/Rust only if latency becomes a real problem.
+- Distribution v1: binaries on **GitHub Releases** + an install script. The `learn` skill checks whether the CLI is on `PATH` and offers to install it if not. An npm package can be added later.
+
+---
+
+## 2. Storage
+
+- **SQLite**, one database per person (no shared learner profiles).
+- Location: `~/.local/share/learn/` (platform equivalent on macOS/Windows), overridable with `LEARN_HOME`. Global so any fresh session, started from any folder, finds the same map.
+- WAL mode and `busy_timeout` for concurrent sessions. Adding an edge that would create a cycle is refused.
+- The agent never writes SQL; it only calls CLI commands.
+
+### Data
+
+- **topics** — atomic topics, each with a can-do statement and 2–3 internal **stages** (knowledge points of increasing difficulty). Stages are stored on the topic, not as graph nodes.
+- **requires** edges — prerequisite relations forming a DAG. Each edge carries an evidence pointer (source + section) or is marked `inferred`.
+- **goals** — target, why, depth (Bloom level), and the set of topics the goal pulls in. Many goals share topics; this shared per-learner graph is the "map".
+- **sources** — title, authors/institution, URL, license, tier, section/page locator, archive.org snapshot, access date.
+- **topic ↔ source links** — with a role (defines / teaches / prereq evidence / exercise).
+- **mastery** — per-topic state and review parameters (see §3).
+- **evidence** — append-only log of every graded attempt.
+- **roadmap snapshots** — ordered topic list per goal, versioned, with a reason for each regeneration.
+- **profile** — optional language override.
+
+### CLI commands
+
+`status`, `goal add|list|show`, `topic add|find|show|split|merge`, `edge add|remove`, `source add|link`, `evidence add`, `next <goal>`, `due`, `roadmap <goal>`, `check start|next|infer|end`, `profile set|show`, `export|import`. Run `learn --help` for exact syntax.
+
+- A check spans several turns, so its progress (probes, stop reason) is persisted between CLI calls.
+- When a re-check is needed, `next` lists up to 5 due topics to re-check (deepest first, so implicit credit covers the most prerequisites) and the stop-after-misses rule.
+
+- Output is compact plain text by default (one line per item) to keep context small; `--json` for scripts, tests and the future app.
+- All mastery, scheduling and inference logic runs inside the CLI, never in the agent's head.
+- `status` is capped at ~25 lines: active goals (name, last touched), the most recent goal's next step, number of topics due, language. Everything else is fetched on demand.
+
+### Path to the app
+
+- Backend stack not decided yet. Storage sits behind a thin interface so Postgres, Convex or another option can be plugged in.
+- In the app the database lives on the server and the account replaces the file path. `export` / `import` carries a local map into the app.
+
+---
+
+## 3. Learner model
+
+Per topic, stored:
+
+- `state`: `unknown | inferred-known | inferred-unknown | learning | mastered`
+- FSRS-style `stability` and `difficulty`, `last_review`
+- evidence rows: date, activity type (stage / transfer / confirm), stage, score (full / partial / misconception / not sure), source (check / lesson / review / implicit), one-line note
+
+Derived, never stored:
+
+- retrievability (probability the learner still remembers), due date, frontier (not mastered, all prerequisites unlocking), weak prerequisites.
+
+Rules:
+
+- **Mastered** = last stage passed **plus** a Pólya look-back or transfer task in a later session (a later UTC day).
+- A prerequisite **unlocks** its dependents when it is mastered, inferred-known, or has every stage passed (still awaiting its transfer task), so the learner can move on the same day.
+- A pass that needed hints counts as partial.
+- **Implicit review (FIRe-style):** passing an advanced topic gives partial review credit to the prerequisites it encompasses.
+- Inferred states stay labeled `inferred-*` until teaching confirms them; any direct evidence overrides an inference.
+- **Confirm** activity (only on `unknown` / `inferred-*` topics): full → mastered; partial → unchanged; miss → learning at stage 1.
+- Raw evidence is kept so later models (BKT, PFA, Elo, fitted FSRS) can be fitted retroactively in the app without migration.
+
+---
+
+## 4. Flow
+
+### Routing (orchestrator)
+
+| Request | Route |
+|---|---|
+| Topic already in the map | → teach at that goal's frontier |
+| New goal overlapping existing topics | → clarify → map (reuses topics; check skips topics with evidence) |
+| Completely new | → full flow |
+| "Continue" with no topic named | → most recently worked goal, named so the learner can switch |
+
+Goals are never deleted and never nagged about; an abandoned goal is simply one not touched recently. Its topics keep their mastery and can be reused.
+
+The tutor teaches in the language the learner writes in, unless the profile overrides it.
+
+### Phase 1 — Clarify
+
+- One multiple-choice question at a time with a free-text option. 3–4 concrete options drawn from the learner's life, not level labels. Options are built from earlier answers; fields the opening message already answers are skipped.
+- Order: **why** (purpose/context) → **target** (something they'll be able to do) → **depth** (gist / use it / master it → Bloom: Understand / Apply–Analyze / Evaluate–Create).
+- Stop when the agent can fill: *"wants to be able to [verb] [one topic] in order to [context]."*
+- Hard cap 4 questions; then fill gaps with defaults (depth = use it) and tell the learner.
+- Not asked: learning style, self-rated experience, time budget (keep a deadline only if it comes up), preferred activity type.
+
+### Phase 2 — Map (draft)
+
+- Retrieve 2–4 trustworthy sources and **extract** topics and order from them rather than inventing them.
+  - Tier A: standards and curricula (e.g. CS2023, Common Core, graded music syllabi, AP/IB), university syllabi / MIT OCW, peer-reviewed open textbooks.
+  - Tier B: well-known reference texts (table of contents), LibreTexts.
+  - Tier C: Wikipedia, blogs — confirmation only.
+  - Reject pages with no named author or institution, keyword-stuffed listicles, templated pages.
+- Every `requires` edge points to its evidence; edges without evidence are marked `inferred` for the check or teaching to confirm.
+- Apply the atomic-topic rule (below). Dedupe each proposed topic with `learn topic find` (text search over can-do statements); the agent judges candidates: same → reuse, overlapping → link with an edge, new → create.
+- Search for sources only when a goal brings in a subject the map hasn't seen; reused areas skip the search.
+- **No web search available:** map from the model's own knowledge, mark every edge `inferred` with no sources, tell the learner the map isn't grounded yet, and ground it in a later session with web access.
+
+#### Atomic topic rule
+
+A topic is atomic when all five hold:
+
+1. **One can-do statement** — "Given X, the learner does Y." Needing "and" suggests a split.
+2. **One way to fail** — every part of the mastery activity tests the same missing piece.
+3. **≤ ~4 new interacting ideas**, counted against this learner's mastered prerequisites.
+4. **Fits one step** — explanation ≤ 6 min; explanation + activity 5–15 min.
+5. **Diagnosable** — on failure the agent can name the cause as this topic or one specific prerequisite.
+
+Merge two topics when no learner would plausibly pass one and fail the other. Split when the learner fails twice for a reason the agent can't pin down. Promote a stage to its own topic when it needs a prerequisite the other stages don't.
+
+### Phase 3 — Check
+
+- Goal: find the boundary of what the learner knows without tiring or demotivating them.
+- Starting point chosen from clarify answers plus at most one optional self-rating. Self-ratings choose the start only; never recorded as mastery.
+- **At most 5 probes.** Stop after 2 misses, once a passed topic sits directly below a failed one, or whenever the learner says "skip" / "let's just start".
+- Start **a little below the middle** of the chain so the learner begins with a success.
+- Mostly "how would you start this?" (first-step) prompts. One richer problem only when it covers 2–3 neighbouring topics. Multiple choice only for vocabulary/fact recognition. Never ask for a full worked solution.
+- Grading: full / partial / misconception / not sure. "Not sure" carries no penalty and is never re-asked.
+- Inference (`learn check infer`): pass → the topic and its ancestors `inferred-known`; partial → ancestors `inferred-known`, the topic and its descendants `inferred-unknown`; miss → the topic and its descendants `inferred-unknown`. Only open probes (state `unknown`) can be recorded.
+- Wording: before — "a few quick questions so I don't waste your time; skipping is fine"; during — "2 of up to 5"; after a miss — "that's where we'll start", never "wrong"; at the end — say what they already know first.
+- Skip the check and assess during teaching when the chain has ≤ 3 topics, the first probe is missed, or the learner declines.
+
+### Phase 4 — Map (final)
+
+- Record mastery from the check.
+- The goal and its topics are the source of truth; the next step is always computed fresh from prerequisites + mastery (`learn next`).
+- Save a **roadmap snapshot** (topological order) for the learner to see progress. Regenerate only on meaningful changes (graph edit, failed check), with a note on why.
+
+### Phase 5 — Teach
+
+One step = **one stage of one topic**: one explanation + one activity.
+
+- **Review first:** if anything is due, at most one short review activity, choosing the due topic the current learning covers best. After a long gap with many topics due, run a short re-check (≤ 5 probes, check rules) instead.
+- **Transfer before new topics:** a topic awaiting its transfer task is the next step once it is a later UTC day than its last stage pass. On the same day `next` moves on to the next frontier topic and reports the transfer as pending, so the tutor can say it comes next session.
+- **Explanation:** adaptive. Early stages lead with a worked example; later stages fade to a hint; learners with strong evidence go straight to the problem. ≤ 6 minutes. Cites the topic's source and links to it as further reading. Summarise in own words with short attributed quotes; never copy source text (NC licenses matter for a paid app).
+- **Activity** (from `learn-activity`): a plain problem adapted to the subject — problems for math/CS, production for languages, analysis for history, performance for music.
+  - Pólya's phases form the **hint ladder**: at most 3 hints, general → specific ("What is the unknown?", "Do you know a related problem?", "Can you solve part of it?"). The answer is shown only if the learner asks after the hints.
+  - **Look back** ("Can you check the result? Can you use this method for another problem?") is the mastery / transfer task.
+- **Confirm in passing:** inferred-known prerequisites of the step get one quick question each, recorded as `confirm` evidence (see §3).
+- **Grading:** full / partial / misconception / not sure. Evidence is written immediately, so a session can stop at any moment.
+- **Failing the same stage twice:** diagnose. Prerequisite gap → go back to that prerequisite (add it to the graph with source evidence if missing), then return. Stage itself → split it. Never just repeat the same explanation.
+
+---
+
+## 5. Testing
+
+- Unit tests for the domain logic (mastery updates, review scheduling, check inference, frontier).
+- Real usage by the author; the evidence log doubles as review data.
+- Later, once skills change often: a few small evals checking only hard limits (clarify ≤ 4 questions, check ≤ 5 probes, CLI used for all state). No full simulated-learner suites.
+
+---
+
+## 6. Key sources behind the decisions
+
+- Knowledge Space Theory / ALEKS — https://www.aleks.com/about_aleks/knowledge_space_theory
+- Math Academy knowledge graph and FIRe — https://justinmath.com/how-math-academy-creates-its-knowledge-graph/ , https://www.justinmath.com/individualized-spaced-repetition-in-hierarchical-knowledge-structures/
+- FSRS — https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm
+- Bloom 1984, mastery learning — https://doi.org/10.3102/0013189X013006004
+- Kalyuga 2005, first-step rapid diagnosis — https://escholarship.org/uc/item/0899206c
+- Lindner et al. 2019, effort decline in low-stakes tests — https://pmc.ncbi.nlm.nih.gov/articles/PMC6664071/
+- Duolingo placement test — https://blog.duolingo.com/partial-credit-improvements-to-duolingos-placement-test/
+- Sitzmann et al. 2010, self-assessment validity — https://www.gwern.net/doc/psychology/cognitive-bias/illusion-of-depth/2010-sitzmann.pdf
+- Locke & Latham 2002, goal setting — https://goal-lab.psych.umn.edu/orgpsych/2020/readings/5.%20Motivation/Locke%20&%20Latham%20(2002).pdf
+- Merrill 2002, First Principles of Instruction — https://mdavidmerrill.wordpress.com/wp-content/uploads/2019/04/firstprinciplesbymerrill.pdf
+- Krathwohl 2002, revised Bloom's taxonomy — https://doi.org/10.1207/s15430421tip4104_2
+- Pashler et al. 2008, learning styles — https://doi.org/10.1111/j.1539-6053.2009.01038.x
+- KLI framework / DataShop KC refinement — https://pslcdatashop.web.cmu.edu/about/case-studies/koedinger-geometry-script-for-web.htm
+- Guo, Kim & Rubin 2014, video length — https://www.cs.rochester.edu/hci/pubs/pdfs/edX-MOOC-video-production-and-engagement_LAS-2014.pdf
+- LLM prerequisite generation vs. experts — https://arxiv.org/html/2507.18479v1
+- ACM/IEEE CS2023 — https://csed.acm.org/
+- Wayback availability API — https://archive.org/help/wayback_api.php
+- SQLite — https://sqlite.org/chronology.html ; Kuzu archived — https://github.com/kuzudb/kuzu
