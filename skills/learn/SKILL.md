@@ -31,6 +31,8 @@ The phase skills are separate skills in this skill set: **learn-clarify**, **lea
 | "Continue" / "let's go on" with nothing named | **teach** the most recent goal (first `goal` line); mention in passing which goal you're picking up, so the learner can switch |
 | Progress question | answer from `status`; for detail run `learn goal show <goal>` or `learn roadmap <goal>` |
 
+**Always load the pairs.** Whenever a route reaches **check**, you MUST load **learn-check and learn-activity** together before the first probe. Whenever a route reaches **teach** (new goal, continuing goal, or reused topic), you MUST load **learn-teach and learn-activity** together before the first step.
+
 To tell existing from new, compare the request with the `goal` lines (`learn goal list` shows all goals beyond the first five) and run `learn topic find <key words>`. A goal matches when its target covers what the learner now asks for; a topic match without a matching goal means a new, overlapping goal.
 
 ## 3. Run the phases
@@ -39,9 +41,9 @@ Load each phase skill in order and follow it, passing its output to the next:
 
 1. **learn-clarify** → the can-do sentence, why, depth.
 2. **learn-map** (draft) → topics, edges, sources, and a goal id.
-3. **learn-check** with the goal id → boundary of what the learner knows. It may skip itself (≤ 3 topics, learner declines, first probe missed); either way continue.
+3. **learn-check** + **learn-activity** (MUST load both) with the goal id → boundary of what the learner knows. It may skip itself (≤ 3 topics, learner declines, first probe missed); either way continue.
 4. **learn-map** (finalize) → saved roadmap, shown to the learner.
-5. **learn-teach** with the goal id → teaching, step after step.
+5. **learn-teach** + **learn-activity** (MUST load both) with the goal id → teaching, step after step.
 
 Move from one phase to the next without asking permission. The learner never has to say "continue" to keep going.
 

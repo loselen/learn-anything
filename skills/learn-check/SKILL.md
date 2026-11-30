@@ -9,7 +9,7 @@ Find the **boundary**: the topics the learner already knows and the one where te
 
 The CLI picks each topic, counts probes, infers states, and decides when to stop. You ask, grade, and report the grade.
 
-**Load learn-activity now** and use its section 6 (first-step prompt) for writing and grading every probe. (If your skill tool doesn't offer it, read `../learn-activity/SKILL.md`.)
+**You MUST load learn-activity first**, before anything else in this skill, and use its section 6 (first-step prompt) for writing and grading every probe. (If your skill tool doesn't offer it, read `../learn-activity/SKILL.md`.)
 
 ## 1. Start
 

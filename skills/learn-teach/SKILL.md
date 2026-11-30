@@ -9,7 +9,7 @@ One **step** = one stage of one topic: one explanation + one activity. Teach ste
 
 Input: a goal id. Speak the learner's language (the orchestrator tells you which).
 
-**Load learn-activity now**, before the first step, and keep following it for every activity, review, re-check question and hint in this skill. (If your skill tool doesn't offer it, read `../learn-activity/SKILL.md`.)
+**You MUST load learn-activity first**, before anything else in this skill, and keep following it for every activity, review, re-check question and hint in this skill. (If your skill tool doesn't offer it, read `../learn-activity/SKILL.md`.)
 
 ## 1. Ask the CLI what's next
 
