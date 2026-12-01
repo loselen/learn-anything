@@ -40,7 +40,7 @@ const COMMANDS: Record<string, Command> = {
   "edge add": { options: { source: str, locator: str, quote: str, encompass: str }, maxArgs: 2, run: edgeAdd },
   "edge remove": { maxArgs: 2, run: edgeRemove },
   "source add": {
-    options: { title: str, url: str, tier: str, authors: str, publisher: str, license: str, "archive-url": str, locator: str },
+    options: { title: str, url: str, tier: str, authors: str, publisher: str, license: str, "archive-url": str, locator: str, outline: str },
     maxArgs: 0,
     run: sourceAdd,
   },
@@ -81,7 +81,7 @@ Usage: learn <command> [args] [--json]
   topic merge <keep> <drop>
   edge add <topic> <prereq> [--source <source> --locator <text> --quote <verbatim text>] [--encompass <0-1>]
   edge remove <topic> <prereq>
-  source add --title <t> --url <url> --tier A|B|C [--authors <a>] [--publisher <p>]
+  source add --title <t> --url <url> --tier A|B|C --outline <TOC or unit order> [--authors <a>] [--publisher <p>]
              [--license <l>] [--archive-url <url>] [--locator <text>]
   source link <topic> <source> --role defines|teaches|prereq_evidence|exercise [--locator <text>]
   evidence add <topic> --score ${SCORE} --kind stage|transfer|confirm

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addTopics, at, chain, fresh } from "./test-helpers.ts";
+import { addTopics, at, chain, fresh, OUTLINE } from "./test-helpers.ts";
 
 describe("evidence add", () => {
   test("stage passes advance the stage; a later-day transfer masters the topic", () => {
@@ -27,7 +27,7 @@ describe("evidence add", () => {
     const { sh } = fresh();
     chain(sh, "a", "b", "c");
     sh(`edge add c a`);
-    sh(`source add --title S --url https://s.org --tier A`);
+    sh(`source add --title S --url https://s.org --tier A --outline "${OUTLINE}"`);
     sh(`edge add c b --source s --locator p1 --quote "You need b before starting c."`);
     sh(`evidence add a --score full --kind stage --source lesson`); // a: learning, not mastered
     sh(`evidence add c --score misconception --kind stage --source lesson`);
@@ -92,7 +92,7 @@ describe("next", () => {
     const { store, sh } = fresh();
     chain(sh, "a", "b");
     sh(`goal add --target b --text "do b" --why w --depth use`);
-    sh(`source add --title "Open Book" --url https://ob.org --tier A`);
+    sh(`source add --title "Open Book" --url https://ob.org --tier A --outline "${OUTLINE}"`);
     sh(`source link b open-book --role teaches --locator "ch. 3"`);
     store.upsertMastery({ topicId: "a", state: "inferred-known", currentStage: 0, stability: null, difficulty: 5, lastReview: null });
     expect(sh(`next do-b`).split("\n")).toEqual([

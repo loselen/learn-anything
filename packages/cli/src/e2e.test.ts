@@ -1,6 +1,6 @@
 // One realistic learner flow, driven through the command layer against a real SQLite store.
 import { expect, test } from "bun:test";
-import { at, fresh } from "./commands/test-helpers.ts";
+import { at, fresh, OUTLINE } from "./commands/test-helpers.ts";
 
 test("map → check → teach → mastery → review → status", () => {
   const { store, sh, run } = fresh();
@@ -14,7 +14,7 @@ test("map → check → teach → mastery → review → status", () => {
   const fractions = add("Fractions", "Given a fraction, explain what it means");
   const adding = add("Adding fractions", "Given two fractions, add them");
   expect(adding).toBe("adding-fractions");
-  const book = sh(`source add --title "Open Arithmetic" --url https://example.org/arith --tier A --authors "Open Uni"`).replace("id=", "");
+  const book = sh(`source add --title "Open Arithmetic" --url https://example.org/arith --tier A --outline "${OUTLINE}" --authors "Open Uni"`).replace("id=", "");
   sh(`edge add ${addition} ${counting} --source ${book} --locator "ch. 1" --quote "Addition builds on counting forward." --encompass 0.5`);
   sh(`edge add ${multiplication} ${addition} --source ${book} --locator "ch. 2" --quote "Multiplication is repeated addition." --encompass 0.5`);
   sh(`edge add ${fractions} ${multiplication}`);

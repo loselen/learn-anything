@@ -56,6 +56,7 @@ export function sourceAdd(store: Store, args: Args, now: Date): Output {
   const title = req(args, "title");
   const url = req(args, "url");
   const tier = oneOf("tier", req(args, "tier"), TIERS);
+  const outline = req(args, "outline");
   // Source has one "authors or institution" field; a publisher joins it.
   const authors = [opt(args, "authors"), opt(args, "publisher")].filter((x): x is string => x !== undefined && x !== "").join("; ");
   const source: Source = {
@@ -67,6 +68,7 @@ export function sourceAdd(store: Store, args: Args, now: Date): Output {
     tier,
     locator: opt(args, "locator") ?? null,
     archiveUrl: opt(args, "archive-url") ?? null,
+    outline,
     accessedAt: now,
   };
   store.addSource(source);
