@@ -45,7 +45,7 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 - **topics** — atomic topics, each with a can-do statement and 2–3 internal **stages** (knowledge points of increasing difficulty). Stages are stored on the topic, not as graph nodes.
 - **requires** edges — prerequisite relations forming a DAG. Each edge carries an evidence pointer (source + section + verbatim quote) or is marked `inferred`. Sourced edges recorded before quotes were required have no quote and show as `unverified` in `topic show`.
 - **goals** — target, why, depth (Bloom level), and the set of topics the goal pulls in. Many goals share topics; this shared per-learner graph is the "map".
-- **sources** — title, authors/institution, URL, license, tier, section/page locator, archive.org snapshot, access date.
+- **sources** — title, authors/institution, URL, license, tier, section/page locator, archive.org snapshot, access date, outline (table of contents or unit order as extracted). `source add` requires `--outline`; sources recorded before outlines were required have none.
 - **topic ↔ source links** — with a role (defines / teaches / prereq evidence / exercise).
 - **mastery** — per-topic state and review parameters (see §3).
 - **evidence** — append-only log of every graded attempt.

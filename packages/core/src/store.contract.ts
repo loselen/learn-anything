@@ -38,6 +38,7 @@ const source = (id: string): Source => ({
   tier: "A",
   locator: null,
   archiveUrl: null,
+  outline: "1 Basics; 2 Applications",
   accessedAt: T0,
 });
 const evidence = (topicId: string, note: string): Evidence => ({

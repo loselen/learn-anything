@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addTopics, at, chain, fresh } from "./test-helpers.ts";
+import { addTopics, at, chain, fresh, OUTLINE } from "./test-helpers.ts";
 
 describe("status", () => {
   test("empty database: one line", () => {
@@ -104,7 +104,7 @@ describe("export / import", () => {
     const { sh } = ctx;
     chain(sh, "t1", "t2", "t3", "t4", "t5", "t6");
     addTopics(sh, "dup");
-    sh(`source add --title Book --url https://b.org --tier A --authors Someone --license "CC BY"`);
+    sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}" --authors Someone --license "CC BY"`);
     sh(`source link t2 book --role teaches --locator p1`);
     sh(`source link dup book --role exercise`);
     sh(`edge add t3 t1 --source book --locator "§1" --quote "Topic t3 assumes t1 is known." --encompass 0.5`);
@@ -130,6 +130,16 @@ describe("export / import", () => {
     expect(target.sh(`import ${file}`)).toBe("imported topics=7 edges=6 goals=1 sources=1 links=2 mastery=3 evidence=4 roadmaps=1 checks=1");
     expect(target.sh(`export`)).toBe(first);
     expect(JSON.parse(first)).toMatchObject({ format: "learn", version: 1, profile: { language: "de" } });
+  });
+
+  test("sources in an export from before outlines import with no outline", () => {
+    const data = JSON.parse(populated().sh(`export`));
+    for (const s of data.sources) delete s.outline;
+    const file = join(temp(), "old.json");
+    writeFileSync(file, JSON.stringify(data));
+    const target = fresh();
+    target.sh(`import ${file}`);
+    expect(target.store.getSource("book")?.outline).toBeNull();
   });
 
   test("--out writes the file", () => {

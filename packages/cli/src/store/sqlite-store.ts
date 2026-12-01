@@ -57,6 +57,7 @@ interface SourceRow {
   tier: Source["tier"];
   locator: string | null;
   archive_url: string | null;
+  outline: string | null;
   accessed_at: string;
 }
 interface LinkRow {
@@ -136,6 +137,7 @@ const toSource = (r: SourceRow): Source => ({
   tier: r.tier,
   locator: r.locator,
   archiveUrl: r.archive_url,
+  outline: r.outline,
   accessedAt: date(r.accessed_at),
 });
 const toLink = (r: LinkRow): TopicSourceLink => ({
@@ -349,8 +351,8 @@ export class SqliteStore implements Store {
   addSource(source: Source): void {
     this.db
       .query(
-        `INSERT INTO sources (id, title, authors, url, license, tier, locator, archive_url, accessed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO sources (id, title, authors, url, license, tier, locator, archive_url, outline, accessed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         source.id,
@@ -361,6 +363,7 @@ export class SqliteStore implements Store {
         source.tier,
         source.locator,
         source.archiveUrl,
+        source.outline ?? null,
         iso(source.accessedAt),
       );
   }

@@ -5,6 +5,8 @@ import { SqliteStore } from "../store/sqlite-store.ts";
 import type { Output } from "./output.ts";
 
 export const T0 = new Date("2026-11-02T09:00:00Z");
+/** `source add --outline` value for sources whose outline the test does not care about. */
+export const OUTLINE = "1 Basics; 2 Applications";
 export const at = (days: number) => new Date(T0.getTime() + days * MS_PER_DAY);
 
 export function fresh() {

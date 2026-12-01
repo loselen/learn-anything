@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addTopics, at, chain, fresh } from "./test-helpers.ts";
+import { addTopics, at, chain, fresh, OUTLINE } from "./test-helpers.ts";
 
 describe("topic add", () => {
   test("creates the topic and prints its slug id", () => {
@@ -48,7 +48,7 @@ describe("topic show", () => {
   test("state, stage, edges, sources, evidence", () => {
     const { sh } = fresh();
     chain(sh, "a", "b", "c");
-    sh(`source add --title "Open Algebra" --url https://example.org/alg --tier A --authors "Uni X"`);
+    sh(`source add --title "Open Algebra" --url https://example.org/alg --tier A --outline "${OUTLINE}" --authors "Uni X"`);
     sh(`source link b open-algebra --role teaches --locator "ch. 2"`);
     sh(`evidence add b --score full --kind stage --source lesson --note "nice"`);
     expect(sh(`topic show b`).split("\n")).toEqual([
@@ -65,7 +65,7 @@ describe("topic show", () => {
   test("sourced edges without a quote are marked unverified", () => {
     const { store, sh } = fresh();
     addTopics(sh, "a", "b", "c");
-    sh(`source add --title Book --url https://b.org --tier A`);
+    sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
     sh(`edge add c a --source book --locator "§1" --quote "Readers should already know a well."`);
     store.addEdge({ topicId: "c", prereqId: "b", evidence: { sourceId: "book", locator: "§2", quote: null }, encompass: 0 });
     expect(sh(`topic show c`).split("\n").filter((l) => l.startsWith("prereq"))).toEqual([
@@ -139,7 +139,7 @@ describe("topic merge", () => {
     sh(`edge add drop base`);
     sh(`edge add top drop`);
     sh(`edge add keep other`);
-    sh(`source add --title S --url https://s.org --tier B`);
+    sh(`source add --title S --url https://s.org --tier B --outline "${OUTLINE}"`);
     sh(`source link drop s --role defines`);
     sh(`evidence add drop --score full --kind stage --source lesson`);
     const out = sh(`topic merge keep drop`).split("\n");

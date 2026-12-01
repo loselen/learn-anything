@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addTopics, at, chain, fresh } from "./test-helpers.ts";
+import { addTopics, at, chain, fresh, OUTLINE } from "./test-helpers.ts";
 
 const QUOTE = "Before this chapter you should know a.";
 
@@ -60,7 +60,7 @@ describe("edge add / remove", () => {
     const { store, sh } = fresh();
     addTopics(sh, "a", "b");
     expect(sh(`edge add b a`)).toBe("edge topic=b prereq=a evidence=inferred encompass=0");
-    sh(`source add --title Book --url https://b.org --tier A`);
+    sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
     expect(sh(`edge add b a --source book --locator "§2" --quote "${QUOTE}" --encompass 0.5`)).toBe(`edge topic=b prereq=a evidence=book locator=§2 encompass=0.5`);
     expect(store.listAllEdges()).toEqual([
       { topicId: "b", prereqId: "a", evidence: { sourceId: "book", locator: "§2", quote: QUOTE }, encompass: 0.5 },
@@ -81,7 +81,7 @@ describe("edge add / remove", () => {
     addTopics(sh, "a", "b");
     expect(() => sh(`edge add b nope`)).toThrow(/no topic 'nope'/);
     expect(() => sh(`edge add b a --source nope --locator x`)).toThrow(/no source 'nope'/);
-    sh(`source add --title Book --url https://b.org --tier A`);
+    sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
     expect(() => sh(`edge add b a --source book`)).toThrow(/--locator/);
     expect(() => sh(`edge add b a --locator x`)).toThrow(/--source/);
     expect(() => sh(`edge add b a --encompass 2`)).toThrow(/--encompass must be a number from 0 to 1/);
@@ -90,7 +90,7 @@ describe("edge add / remove", () => {
   test("a sourced edge needs a verbatim quote", () => {
     const { store, sh } = fresh();
     addTopics(sh, "a", "b");
-    sh(`source add --title "Linear Algebra Done Right" --url https://b.org --tier A`);
+    sh(`source add --title "Linear Algebra Done Right" --url https://b.org --tier A --outline "${OUTLINE}"`);
     const src = `--source linear-algebra-done-right`;
     expect(() => sh(`edge add b a ${src} --locator "Chapter 2, section 2.A"`)).toThrow(/--source needs --quote/);
     expect(() => sh(`edge add b a --quote "${QUOTE}"`)).toThrow(/--quote needs --source/);
@@ -104,7 +104,7 @@ describe("edge add / remove", () => {
 describe("source add / link", () => {
   test("add with all fields; publisher joins the authors field", () => {
     const { store, sh } = fresh();
-    expect(sh(`source add --title "OpenStax Algebra" --url https://openstax.org/alg --tier A --authors "Jay Abramson" --publisher "Rice University" --license "CC BY 4.0" --archive-url https://web.archive.org/x --locator "ch. 1"`))
+    expect(sh(`source add --title "OpenStax Algebra" --url https://openstax.org/alg --tier A --authors "Jay Abramson" --publisher "Rice University" --license "CC BY 4.0" --archive-url https://web.archive.org/x --locator "ch. 1" --outline "1 Prerequisites; 2 Equations"`))
       .toBe("id=openstax-algebra");
     expect(store.getSource("openstax-algebra")).toEqual({
       id: "openstax-algebra",
@@ -115,15 +115,23 @@ describe("source add / link", () => {
       tier: "A",
       locator: "ch. 1",
       archiveUrl: "https://web.archive.org/x",
+      outline: "1 Prerequisites; 2 Equations",
       accessedAt: new Date("2026-11-02T09:00:00Z"),
     });
-    expect(() => sh(`source add --title X --url u --tier D`)).toThrow(/--tier must be one of A\|B\|C/);
+    expect(() => sh(`source add --title X --url u --tier D --outline o`)).toThrow(/--tier must be one of A\|B\|C/);
+  });
+
+  test("a source needs its outline", () => {
+    const { store, sh } = fresh();
+    expect(() => sh(`source add --title S --url https://s.org --tier A`)).toThrow(/missing --outline/);
+    expect(() => sh(`source add --title S --url https://s.org --tier A --outline " "`)).toThrow(/missing --outline/);
+    expect(store.listSources()).toEqual([]);
   });
 
   test("link", () => {
     const { store, sh } = fresh();
     addTopics(sh, "a");
-    sh(`source add --title S --url https://s.org --tier C`);
+    sh(`source add --title S --url https://s.org --tier C --outline "${OUTLINE}"`);
     expect(sh(`source link a s --role exercise --locator "q. 3"`)).toBe(`linked topic=a source=s role=exercise locator="q. 3"`);
     expect(store.listTopicSources("a")).toEqual([{ topicId: "a", sourceId: "s", role: "exercise", locator: "q. 3" }]);
     expect(() => sh(`source link a s --role reads`)).toThrow(/--role must be one of/);
