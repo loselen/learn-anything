@@ -4,17 +4,18 @@ import type { Store } from "@learn-anything/core";
 import pkg from "../package.json" with { type: "json" };
 import { checkEnd, checkInfer, checkNext, checkStart } from "./commands/check.ts";
 import { goalAdd, goalList, goalShow } from "./commands/goal.ts";
-import { edgeAdd, edgeRemove, sourceAdd, sourceLink } from "./commands/graph.ts";
+import { edgeAdd, edgeRemove, sourceAdd, sourceLink, sourceRead } from "./commands/graph.ts";
 import { dueCmd, evidenceAdd, nextCmd, roadmapCmd } from "./commands/learn.ts";
 import { CliError, type Output } from "./commands/output.ts";
 import type { Args } from "./commands/shared.ts";
 import { status } from "./commands/status.ts";
 import { topicAdd, topicFind, topicMerge, topicShow, topicSplit } from "./commands/topic.ts";
 import { exportCmd, importCmd, profileSet, profileShow } from "./commands/transfer.ts";
+import type { Fetch } from "./page.ts";
 
 export const VERSION = pkg.version;
 
-type Run = (store: Store, args: Args, now: Date) => Output;
+type Run = (store: Store, args: Args, now: Date, fetch: Fetch) => Output | Promise<Output>;
 
 interface Command {
   options?: ParseArgsOptionsConfig;
@@ -44,6 +45,7 @@ const COMMANDS: Record<string, Command> = {
     maxArgs: 0,
     run: sourceAdd,
   },
+  "source read": { maxArgs: 1, run: sourceRead },
   "source link": { options: { role: str, locator: str }, maxArgs: 2, run: sourceLink },
   "evidence add": {
     options: { score: str, kind: str, source: str, hints: str, note: str, goal: str },
@@ -88,6 +90,7 @@ Usage: learn <command> [args] [--json]
   edge remove <topic> <prereq>
   source add --title <t> --url <url> --tier A|B|C --outline <TOC or unit order> [--authors <a>] [--publisher <p>]
              [--license <l>] [--archive-url <url>] [--locator <text>]
+  source read <source | url>   saved page text of a source, or a page fetched now (saves nothing)
   source link <topic> <source> --role defines|teaches|prereq_evidence|exercise [--locator <text>]
   evidence add <topic> --score ${SCORE} --kind stage|transfer|confirm
              --source lesson|review [--hints <n>] [--note <text>] [--goal <goal>]
@@ -158,10 +161,10 @@ export interface Execution {
   json: boolean;
 }
 
-/** Parses `argv` and runs the command against `store`. Throws CliError for user errors. */
-export function execute(store: Store, argv: readonly string[], now: Date): Execution {
+/** Parses `argv` and runs the command against `store`, reading web pages with `fetch`. Rejects with CliError for user errors. */
+export async function execute(store: Store, argv: readonly string[], now: Date, fetch: Fetch): Promise<Execution> {
   const parsed = parse(argv);
   if (parsed.kind === "help") return { output: { text: USAGE, json: { usage: USAGE } }, json: false };
   if (parsed.kind === "version") return { output: { text: VERSION, json: { version: VERSION } }, json: false };
-  return { output: parsed.command.run(store, parsed.args, now), json: parsed.json };
+  return { output: await parsed.command.run(store, parsed.args, now, fetch), json: parsed.json };
 }

@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { addTopics, at, chain, fresh, OUTLINE } from "./test-helpers.ts";
+import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT } from "./test-helpers.ts";
 
 const QUOTE = "Before this chapter you should know a.";
 
 describe("goal add / list / show", () => {
-  test("add derives bloom from depth and prints the id", () => {
+  test("add derives bloom from depth and prints the id", async () => {
     const { store, sh } = fresh();
-    addTopics(sh, "a");
-    expect(sh(`goal add --target a --text "Read a balance sheet" --why "run my shop" --depth master`))
+    await addTopics(sh, "a");
+    expect(await sh(`goal add --target a --text "Read a balance sheet" --why "run my shop" --depth master`))
       .toBe("id=read-a-balance-sheet bloom=evaluate-create");
     expect(store.getGoal("read-a-balance-sheet")).toMatchObject({
       targetId: "a",
@@ -16,95 +16,95 @@ describe("goal add / list / show", () => {
       depth: "master",
       bloom: "evaluate-create",
     });
-    expect(sh(`goal add --target a --text "Read a balance sheet" --why x --depth gist`)).toBe("id=read-a-balance-sheet-2 bloom=understand");
+    expect(await sh(`goal add --target a --text "Read a balance sheet" --why x --depth gist`)).toBe("id=read-a-balance-sheet-2 bloom=understand");
   });
 
-  test("add errors", () => {
+  test("add errors", async () => {
     const { sh } = fresh();
-    addTopics(sh, "a");
-    expect(() => sh(`goal add --target nope --text t --why w --depth use`)).toThrow(/no topic 'nope'/);
-    expect(() => sh(`goal add --target a --text t --why w --depth deep`)).toThrow(/--depth must be one of gist\|use\|master/);
-    expect(() => sh(`goal add --target a --text t --depth use`)).toThrow(/missing --why/);
+    await addTopics(sh, "a");
+    await expect(sh(`goal add --target nope --text t --why w --depth use`)).rejects.toThrow(/no topic 'nope'/);
+    await expect(sh(`goal add --target a --text t --why w --depth deep`)).rejects.toThrow(/--depth must be one of gist\|use\|master/);
+    await expect(sh(`goal add --target a --text t --depth use`)).rejects.toThrow(/missing --why/);
   });
 
-  test("list: most recently touched first", () => {
+  test("list: most recently touched first", async () => {
     const { sh } = fresh();
-    chain(sh, "a", "b");
-    sh(`goal add --target b --text first --why w --depth use`);
-    sh(`goal add --target a --text second --why w --depth use`, at(1));
-    expect(sh(`goal list`, at(3)).split("\n")).toEqual([
+    await chain(sh, "a", "b");
+    await sh(`goal add --target b --text first --why w --depth use`);
+    await sh(`goal add --target a --text second --why w --depth use`, at(1));
+    expect((await sh(`goal list`, at(3))).split("\n")).toEqual([
       `goal id=second target=second depth=use touched=2d mastered=0/1`,
       `goal id=first target=first depth=use touched=3d mastered=0/2`,
     ]);
-    expect(fresh().sh(`goal list`)).toBe("no goals yet");
+    expect(await fresh().sh(`goal list`)).toBe("no goals yet");
   });
 
-  test("show: target, why, depth, counts by state, next step", () => {
+  test("show: target, why, depth, counts by state, next step", async () => {
     const { sh } = fresh();
-    chain(sh, "a", "b", "c");
-    sh(`goal add --target c --text "Do c" --why "for fun" --depth use`);
-    sh(`evidence add a --score full --kind stage --source lesson`);
-    expect(sh(`goal show do-c`).split("\n")).toEqual([
+    await chain(sh, "a", "b", "c");
+    await sh(`goal add --target c --text "Do c" --why "for fun" --depth use`);
+    await sh(`evidence add a --score full --kind stage --source lesson`);
+    expect((await sh(`goal show do-c`)).split("\n")).toEqual([
       `goal id=do-c topic=c depth=use bloom=apply-analyze touched=0d`,
       `target="Do c"`,
       `why="for fun"`,
       `states total=3 mastered=0 learning=1 inferred-known=0 inferred-unknown=0 unknown=2`,
       `next topic=a title=a stage=2/2`,
     ]);
-    expect(() => sh(`goal show nope`)).toThrow(/no goal 'nope'/);
+    await expect(sh(`goal show nope`)).rejects.toThrow(/no goal 'nope'/);
   });
 });
 
 describe("edge add / remove", () => {
-  test("inferred and sourced edges", () => {
+  test("inferred and sourced edges", async () => {
     const { store, sh } = fresh();
-    addTopics(sh, "a", "b");
-    expect(sh(`edge add b a`)).toBe("edge topic=b prereq=a evidence=inferred encompass=0");
-    sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
-    expect(sh(`edge add b a --source book --locator "§2" --quote "${QUOTE}" --encompass 0.5`)).toBe(`edge topic=b prereq=a evidence=book locator=§2 encompass=0.5`);
+    await addTopics(sh, "a", "b");
+    expect(await sh(`edge add b a`)).toBe("edge topic=b prereq=a evidence=inferred encompass=0");
+    await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
+    expect(await sh(`edge add b a --source book --locator "§2" --quote "${QUOTE}" --encompass 0.5`)).toBe(`edge topic=b prereq=a evidence=book locator=§2 encompass=0.5`);
     expect(store.listAllEdges()).toEqual([
       { topicId: "b", prereqId: "a", evidence: { sourceId: "book", locator: "§2", quote: QUOTE }, encompass: 0.5 },
     ]);
-    expect(sh(`edge remove b a`)).toBe("removed topic=b prereq=a");
-    expect(() => sh(`edge remove b a`)).toThrow(/no edge b → a/);
+    expect(await sh(`edge remove b a`)).toBe("removed topic=b prereq=a");
+    await expect(sh(`edge remove b a`)).rejects.toThrow(/no edge b → a/);
   });
 
-  test("refuses cycles with a clear message", () => {
+  test("refuses cycles with a clear message", async () => {
     const { sh } = fresh();
-    chain(sh, "a", "b", "c");
-    expect(() => sh(`edge add a c`)).toThrow("refused: a → c would create a cycle (c already requires a)");
-    expect(() => sh(`edge add a a`)).toThrow(/cycle/);
+    await chain(sh, "a", "b", "c");
+    await expect(sh(`edge add a c`)).rejects.toThrow("refused: a → c would create a cycle (c already requires a)");
+    await expect(sh(`edge add a a`)).rejects.toThrow(/cycle/);
   });
 
-  test("validation errors", () => {
+  test("validation errors", async () => {
     const { sh } = fresh();
-    addTopics(sh, "a", "b");
-    expect(() => sh(`edge add b nope`)).toThrow(/no topic 'nope'/);
-    expect(() => sh(`edge add b a --source nope --locator x`)).toThrow(/no source 'nope'/);
-    sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
-    expect(() => sh(`edge add b a --source book`)).toThrow(/--locator/);
-    expect(() => sh(`edge add b a --locator x`)).toThrow(/--source/);
-    expect(() => sh(`edge add b a --encompass 2`)).toThrow(/--encompass must be a number from 0 to 1/);
+    await addTopics(sh, "a", "b");
+    await expect(sh(`edge add b nope`)).rejects.toThrow(/no topic 'nope'/);
+    await expect(sh(`edge add b a --source nope --locator x`)).rejects.toThrow(/no source 'nope'/);
+    await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
+    await expect(sh(`edge add b a --source book`)).rejects.toThrow(/--locator/);
+    await expect(sh(`edge add b a --locator x`)).rejects.toThrow(/--source/);
+    await expect(sh(`edge add b a --encompass 2`)).rejects.toThrow(/--encompass must be a number from 0 to 1/);
   });
 
-  test("a sourced edge needs a verbatim quote", () => {
+  test("a sourced edge needs a verbatim quote", async () => {
     const { store, sh } = fresh();
-    addTopics(sh, "a", "b");
-    sh(`source add --title "Linear Algebra Done Right" --url https://b.org --tier A --outline "${OUTLINE}"`);
+    await addTopics(sh, "a", "b");
+    await sh(`source add --title "Linear Algebra Done Right" --url https://b.org --tier A --outline "${OUTLINE}"`);
     const src = `--source linear-algebra-done-right`;
-    expect(() => sh(`edge add b a ${src} --locator "Chapter 2, section 2.A"`)).toThrow(/--source needs --quote/);
-    expect(() => sh(`edge add b a --quote "${QUOTE}"`)).toThrow(/--quote needs --source/);
-    expect(() => sh(`edge add b a ${src} --locator "§2" --quote "see chapter 1"`)).toThrow(/--quote must be at least 20 characters/);
-    expect(() => sh(`edge add b a ${src} --locator "§2" --quote "Linear Algebra Done Right"`)).toThrow(/--quote must be text from the source/);
-    expect(() => sh(`edge add b a ${src} --locator "Chapter 2, section 2.A" --quote "Chapter 2, section 2.A"`)).toThrow(/--quote must be text from the source/);
+    await expect(sh(`edge add b a ${src} --locator "Chapter 2, section 2.A"`)).rejects.toThrow(/--source needs --quote/);
+    await expect(sh(`edge add b a --quote "${QUOTE}"`)).rejects.toThrow(/--quote needs --source/);
+    await expect(sh(`edge add b a ${src} --locator "§2" --quote "see chapter 1"`)).rejects.toThrow(/--quote must be at least 20 characters/);
+    await expect(sh(`edge add b a ${src} --locator "§2" --quote "Linear Algebra Done Right"`)).rejects.toThrow(/--quote must be text from the source/);
+    await expect(sh(`edge add b a ${src} --locator "Chapter 2, section 2.A" --quote "Chapter 2, section 2.A"`)).rejects.toThrow(/--quote must be text from the source/);
     expect(store.listAllEdges()).toEqual([]);
   });
 });
 
 describe("source add / link", () => {
-  test("add with all fields; publisher joins the authors field", () => {
+  test("add with all fields; publisher joins the authors field", async () => {
     const { store, sh } = fresh();
-    expect(sh(`source add --title "OpenStax Algebra" --url https://openstax.org/alg --tier A --authors "Jay Abramson" --publisher "Rice University" --license "CC BY 4.0" --archive-url https://web.archive.org/x --locator "ch. 1" --outline "1 Prerequisites; 2 Equations"`))
+    expect(await sh(`source add --title "OpenStax Algebra" --url https://openstax.org/alg --tier A --authors "Jay Abramson" --publisher "Rice University" --license "CC BY 4.0" --archive-url https://web.archive.org/x --locator "ch. 1" --outline "1 Prerequisites; 2 Equations"`))
       .toBe("id=openstax-algebra");
     expect(store.getSource("openstax-algebra")).toEqual({
       id: "openstax-algebra",
@@ -116,25 +116,94 @@ describe("source add / link", () => {
       locator: "ch. 1",
       archiveUrl: "https://web.archive.org/x",
       outline: "1 Prerequisites; 2 Equations",
+      pageText: PAGE_TEXT,
       accessedAt: new Date("2026-11-02T09:00:00Z"),
     });
-    expect(() => sh(`source add --title X --url u --tier D --outline o`)).toThrow(/--tier must be one of A\|B\|C/);
+    await expect(sh(`source add --title X --url u --tier D --outline o`)).rejects.toThrow(/--tier must be one of A\|B\|C/);
   });
 
-  test("a source needs its outline", () => {
-    const { store, sh } = fresh();
-    expect(() => sh(`source add --title S --url https://s.org --tier A`)).toThrow(/missing --outline/);
-    expect(() => sh(`source add --title S --url https://s.org --tier A --outline " "`)).toThrow(/missing --outline/);
+  test("add fetches the page and saves its text", async () => {
+    const page = `<h1>Chapter 1</h1><p>${PAGE_TEXT}</p><script>track()</script>`;
+    const { store, sh } = fresh(fakeFetch({ "https://b.org/ch1": html(page) }));
+    await sh(`source add --title Book --url https://b.org/ch1 --tier A --outline "${OUTLINE}"`);
+    expect(store.getSource("book")?.pageText).toBe(`Chapter 1\n${PAGE_TEXT}`);
+  });
+
+  test("add refuses a page it cannot read and saves nothing", async () => {
+    const { store, sh } = fresh(fakeFetch({
+      "https://x.org/blocked": { status: 403, contentType: "text/html", body: `<p>${PAGE_TEXT}</p>` },
+      "https://x.org/book.pdf": { status: 200, contentType: "application/pdf", body: "%PDF-1.7" },
+      "https://x.org/app": html(`<div id="root"></div><noscript>You need to enable JavaScript to run this app.</noscript><script src="app.js"></script>`),
+      "https://example.invalid/": new Error("Unable to connect. Is the computer able to access the url?"),
+    }));
+    const add = (url: string) => sh(`source add --title S --url ${url} --tier A --outline "${OUTLINE}"`);
+    await expect(add("https://x.org/blocked")).rejects.toThrow("cannot read https://x.org/blocked: HTTP 403; pick another source");
+    await expect(add("https://x.org/book.pdf")).rejects.toThrow(/content type application\/pdf is not HTML or plain text/);
+    await expect(add("https://x.org/app")).rejects.toThrow(/no readable text \(the page may need JavaScript\)/);
+    await expect(add("https://example.invalid/")).rejects.toThrow(/cannot read https:\/\/example.invalid\/: Unable to connect/);
     expect(store.listSources()).toEqual([]);
   });
 
-  test("link", () => {
+  test("add again with a saved URL updates that source in place", async () => {
+    const pages: Record<string, ReturnType<typeof html>> = { "https://b.org": html(`<p>${PAGE_TEXT}</p>`) };
+    const { store, sh } = fresh(fakeFetch(pages));
+    await addTopics(sh, "a", "b");
+    await sh(`source add --title Book --url https://b.org --tier B --outline "${OUTLINE}" --authors Someone --locator "ch. 1"`);
+    await sh(`source link a book --role teaches`);
+    await sh(`edge add b a --source book --locator "§2" --quote "${QUOTE}"`);
+    pages["https://b.org"] = html(`<p>Second edition. ${PAGE_TEXT}</p>`);
+    expect(await sh(`source add --title "Book 2e" --url https://b.org --tier A --outline "1 New; 2 Order"`, at(3))).toBe("id=book");
+    expect(store.listSources()).toEqual([{
+      id: "book",
+      title: "Book 2e",
+      authors: "",
+      url: "https://b.org",
+      license: null,
+      tier: "A",
+      locator: null,
+      archiveUrl: null,
+      outline: "1 New; 2 Order",
+      pageText: `Second edition. ${PAGE_TEXT}`,
+      accessedAt: at(3),
+    }]);
+    expect(store.listTopicSources("a").map((l) => l.sourceId)).toEqual(["book"]);
+    expect(store.listAllEdges()[0]?.evidence?.sourceId).toBe("book");
+  });
+
+  test("read prints a saved source's text, or fetches a URL without saving it", async () => {
+    const { store, sh, run } = fresh(fakeFetch({ "https://new.org/x": html(`<h2>New</h2><p>${PAGE_TEXT}</p>`) }));
+    await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
+    expect(await sh(`source read book`)).toBe(PAGE_TEXT);
+    expect((await run(["source", "read", "book", "--json"])).json).toEqual({ id: "book", url: "https://b.org", text: PAGE_TEXT });
+    expect(await sh(`source read https://new.org/x`)).toBe(`New\n${PAGE_TEXT}`);
+    expect((await run(["source", "read", "https://new.org/x", "--json"])).json).toEqual({ url: "https://new.org/x", text: `New\n${PAGE_TEXT}` });
+    expect(store.listSources().map((x) => x.id)).toEqual(["book"]);
+  });
+
+  test("read errors", async () => {
+    const { store, sh } = fresh(fakeFetch({ "https://x.org/blocked": { status: 403, contentType: "text/html", body: "" } }));
+    const old = await sh(`source add --title Old --url https://old.org --tier A --outline "${OUTLINE}"`);
+    store.updateSource({ ...store.getSource(old.replace("id=", ""))!, pageText: null });
+    await expect(sh(`source read old`)).rejects.toThrow("source 'old' has no saved page text; run learn source add again with its URL (https://old.org) first");
+    await expect(sh(`source read nope`)).rejects.toThrow(/no source 'nope'/);
+    await expect(sh(`source read https://x.org/blocked`)).rejects.toThrow(/cannot read https:\/\/x.org\/blocked: HTTP 403/);
+    await expect(sh(`source read`)).rejects.toThrow(/missing <source>/);
+  });
+
+  test("a source needs its outline", async () => {
     const { store, sh } = fresh();
-    addTopics(sh, "a");
-    sh(`source add --title S --url https://s.org --tier C --outline "${OUTLINE}"`);
-    expect(sh(`source link a s --role exercise --locator "q. 3"`)).toBe(`linked topic=a source=s role=exercise locator="q. 3"`);
+    await expect(sh(`source add --title S --url https://s.org --tier A`)).rejects.toThrow(/missing --outline/);
+    await expect(sh(`source add --title S --url https://s.org --tier A --outline " "`)).rejects.toThrow(/missing --outline/);
+    expect(store.listSources()).toEqual([]);
+  });
+
+  test("link", async () => {
+    const { store, sh } = fresh();
+    await addTopics(sh, "a");
+    await sh(`source add --title S --url https://s.org --tier C --outline "${OUTLINE}"`);
+    expect(await sh(`source link a s --role exercise --locator "q. 3"`)).toBe(`linked topic=a source=s role=exercise locator="q. 3"`);
     expect(store.listTopicSources("a")).toEqual([{ topicId: "a", sourceId: "s", role: "exercise", locator: "q. 3" }]);
-    expect(() => sh(`source link a s --role reads`)).toThrow(/--role must be one of/);
-    expect(() => sh(`source link a nope --role teaches`)).toThrow(/no source 'nope'/);
+    await expect(sh(`source link a s --role reads`)).rejects.toThrow(/--role must be one of/);
+    await expect(sh(`source link a nope --role teaches`)).rejects.toThrow(/no source 'nope'/);
   });
 });

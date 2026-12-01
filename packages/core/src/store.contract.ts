@@ -39,6 +39,7 @@ const source = (id: string): Source => ({
   locator: null,
   archiveUrl: null,
   outline: "1 Basics; 2 Applications",
+  pageText: "Chapter 1. Basics come before applications.",
   accessedAt: T0,
 });
 const evidence = (topicId: string, note: string): Evidence => ({
@@ -234,6 +235,13 @@ export function storeContract(name: string, makeStore: () => Store): void {
         expect(store.getSource("nope")).toBeNull();
         expect(store.listTopicSources("a")).toEqual([{ topicId: "a", sourceId: "s", role: "teaches", locator: "ch. 2" }]);
         expect(store.listTopicSources("b")).toEqual([]);
+      });
+      test("updateSource replaces every field but the id; a missing source throws", () => {
+        store.addSource(source("s"));
+        const updated: Source = { ...source("s"), title: "Second edition", tier: "B", outline: null, pageText: null, accessedAt: T1 };
+        store.updateSource(updated);
+        expect(store.getSource("s")).toEqual(updated);
+        expect(() => store.updateSource(source("nope"))).toThrow();
       });
       test("links are listed in the order they were added", () => {
         store.addSource(source("s"));

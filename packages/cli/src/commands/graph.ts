@@ -1,5 +1,6 @@
-// edge add | remove, source add | link
+// edge add | remove, source add | read | link
 import { wouldCreateCycle, type Edge, type Source, type SourceTier, type Store, type TopicSourceRole } from "@learn-anything/core";
+import { readPage, type Fetch } from "../page.ts";
 import { CliError, line, output, type Output } from "./output.ts";
 import { getActiveTopic, getSource, oneOf, opt, pos, req, uniqueId, type Args } from "./shared.ts";
 
@@ -52,15 +53,18 @@ export function edgeRemove(store: Store, args: Args): Output {
   return output([line("removed", { topic: topicId, prereq: prereqId })], { topicId, prereqId });
 }
 
-export function sourceAdd(store: Store, args: Args, now: Date): Output {
+export async function sourceAdd(store: Store, args: Args, now: Date, fetch: Fetch): Promise<Output> {
   const title = req(args, "title");
   const url = req(args, "url");
   const tier = oneOf("tier", req(args, "tier"), TIERS);
   const outline = req(args, "outline");
   // Source has one "authors or institution" field; a publisher joins it.
   const authors = [opt(args, "authors"), opt(args, "publisher")].filter((x): x is string => x !== undefined && x !== "").join("; ");
+  const pageText = await readPage(fetch, url);
+  // A URL already saved is the same source: update it in place so its links and edges stay attached.
+  const saved = store.listSources().find((s) => s.url === url);
   const source: Source = {
-    id: uniqueId(title, "source", (x) => store.getSource(x) !== null),
+    id: saved?.id ?? uniqueId(title, "source", (x) => store.getSource(x) !== null),
     title,
     authors,
     url,
@@ -69,10 +73,27 @@ export function sourceAdd(store: Store, args: Args, now: Date): Output {
     locator: opt(args, "locator") ?? null,
     archiveUrl: opt(args, "archive-url") ?? null,
     outline,
+    pageText,
     accessedAt: now,
   };
-  store.addSource(source);
+  if (saved === undefined) store.addSource(source);
+  else store.updateSource(source);
   return output([line("", { id: source.id })], { id: source.id });
+}
+
+export async function sourceRead(store: Store, args: Args, _now: Date, fetch: Fetch): Promise<Output> {
+  const ref = pos(args, 0, "source");
+  const saved = store.getSource(ref);
+  if (saved !== null) {
+    if (saved.pageText === null) {
+      throw new CliError(`source '${saved.id}' has no saved page text; run learn source add again with its URL (${saved.url}) first`);
+    }
+    return output([saved.pageText], { id: saved.id, url: saved.url, text: saved.pageText });
+  }
+  const isUrl = /^https?:\/\//i.test(ref);
+  if (!isUrl) throw new CliError(`no source '${ref}'`);
+  const text = await readPage(fetch, ref);
+  return output([text], { url: ref, text });
 }
 
 export function sourceLink(store: Store, args: Args): Output {

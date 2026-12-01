@@ -87,6 +87,19 @@ describe("SqliteStore on disk", () => {
     expect(store.getSource("s")?.outline).toBeNull();
     store.close();
   });
+
+  test("sources from a v3 database get no page text", () => {
+    const path = join(tempDir(), "learn.db");
+    const v3 = new Database(path);
+    for (const sql of MIGRATIONS.slice(0, 3)) v3.exec(sql);
+    v3.exec("PRAGMA user_version = 3");
+    v3.exec(`INSERT INTO sources (id, title, authors, url, tier, outline, accessed_at) VALUES ('s', 'S', '', 'u', 'A', 'o', '${T0.toISOString()}')`);
+    v3.close();
+    const store = new SqliteStore(path);
+    expect(store.getSource("s")?.pageText).toBeNull();
+    expect(store.getSource("s")?.outline).toBe("o");
+    store.close();
+  });
 });
 
 describe("SqliteStore schema", () => {

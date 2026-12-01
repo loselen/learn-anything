@@ -58,6 +58,7 @@ interface SourceRow {
   locator: string | null;
   archive_url: string | null;
   outline: string | null;
+  page_text: string | null;
   accessed_at: string;
 }
 interface LinkRow {
@@ -138,6 +139,7 @@ const toSource = (r: SourceRow): Source => ({
   locator: r.locator,
   archiveUrl: r.archive_url,
   outline: r.outline,
+  pageText: r.page_text,
   accessedAt: date(r.accessed_at),
 });
 const toLink = (r: LinkRow): TopicSourceLink => ({
@@ -351,8 +353,8 @@ export class SqliteStore implements Store {
   addSource(source: Source): void {
     this.db
       .query(
-        `INSERT INTO sources (id, title, authors, url, license, tier, locator, archive_url, outline, accessed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO sources (id, title, authors, url, license, tier, locator, archive_url, outline, page_text, accessed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         source.id,
@@ -364,8 +366,31 @@ export class SqliteStore implements Store {
         source.locator,
         source.archiveUrl,
         source.outline ?? null,
+        source.pageText ?? null,
         iso(source.accessedAt),
       );
+  }
+
+  updateSource(source: Source): void {
+    const { changes } = this.db
+      .query(
+        `UPDATE sources SET title = ?, authors = ?, url = ?, license = ?, tier = ?, locator = ?, archive_url = ?, outline = ?,
+         page_text = ?, accessed_at = ? WHERE id = ?`,
+      )
+      .run(
+        source.title,
+        source.authors,
+        source.url,
+        source.license,
+        source.tier,
+        source.locator,
+        source.archiveUrl,
+        source.outline ?? null,
+        source.pageText ?? null,
+        iso(source.accessedAt),
+        source.id,
+      );
+    if (changes === 0) throw new Error(`source ${source.id} not found`);
   }
 
   getSource(id: SourceId): Source | null {

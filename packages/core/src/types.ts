@@ -106,6 +106,8 @@ export interface Source {
   archiveUrl: string | null;
   /** Table of contents or unit order as extracted; null on sources recorded before outlines were required. */
   outline: string | null;
+  /** Plain text of the page as fetched by `source add`; null on sources recorded before pages were saved. */
+  pageText: string | null;
   accessedAt: Date;
 }
 
