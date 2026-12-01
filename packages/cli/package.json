@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@learn-anything/core": "workspace:*"
+    "@learn-anything/core": "workspace:*",
+    "unpdf": "^2.2.3"
   }
 }

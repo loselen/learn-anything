@@ -96,6 +96,7 @@ Hand the printed goal id back to the orchestrator for the check.
 Inputs: the can-do sentence, the subject, the depth.
 
 1. Search, then **read** 2–4 trustworthy sources with `learn source read <url>`. Copy outlines and quotes only from its output, not from another fetch tool, whose text may differ. Don't cite from memory: report only what you read.
+   PDF sources are accepted; take page numbers for the locator from the `[page N]` lines in the text.
 2. From each page's text, extract the topics and their order (a curriculum's sequence, a syllabus's week order, a textbook's table of contents, any "prerequisites:" or "before this you should know" line).
 
 | Tier | Use for | Examples |
