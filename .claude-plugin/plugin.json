@@ -1,6 +1,6 @@
 {
   "name": "learn-anything",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Agent skills that turn an AI agent into a personal tutor that teaches any topic step by step.",
   "author": { "name": "loselen" }
 }
