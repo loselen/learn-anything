@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { addTopics, at, chain, fresh } from "./test-helpers.ts";
 
+const QUOTE = "Before this chapter you should know a.";
+
 describe("goal add / list / show", () => {
   test("add derives bloom from depth and prints the id", () => {
     const { store, sh } = fresh();
@@ -59,8 +61,10 @@ describe("edge add / remove", () => {
     addTopics(sh, "a", "b");
     expect(sh(`edge add b a`)).toBe("edge topic=b prereq=a evidence=inferred encompass=0");
     sh(`source add --title Book --url https://b.org --tier A`);
-    expect(sh(`edge add b a --source book --locator "§2" --encompass 0.5`)).toBe(`edge topic=b prereq=a evidence=book locator=§2 encompass=0.5`);
-    expect(store.listAllEdges()).toEqual([{ topicId: "b", prereqId: "a", evidence: { sourceId: "book", locator: "§2" }, encompass: 0.5 }]);
+    expect(sh(`edge add b a --source book --locator "§2" --quote "${QUOTE}" --encompass 0.5`)).toBe(`edge topic=b prereq=a evidence=book locator=§2 encompass=0.5`);
+    expect(store.listAllEdges()).toEqual([
+      { topicId: "b", prereqId: "a", evidence: { sourceId: "book", locator: "§2", quote: QUOTE }, encompass: 0.5 },
+    ]);
     expect(sh(`edge remove b a`)).toBe("removed topic=b prereq=a");
     expect(() => sh(`edge remove b a`)).toThrow(/no edge b → a/);
   });
@@ -81,6 +85,19 @@ describe("edge add / remove", () => {
     expect(() => sh(`edge add b a --source book`)).toThrow(/--locator/);
     expect(() => sh(`edge add b a --locator x`)).toThrow(/--source/);
     expect(() => sh(`edge add b a --encompass 2`)).toThrow(/--encompass must be a number from 0 to 1/);
+  });
+
+  test("a sourced edge needs a verbatim quote", () => {
+    const { store, sh } = fresh();
+    addTopics(sh, "a", "b");
+    sh(`source add --title "Linear Algebra Done Right" --url https://b.org --tier A`);
+    const src = `--source linear-algebra-done-right`;
+    expect(() => sh(`edge add b a ${src} --locator "Chapter 2, section 2.A"`)).toThrow(/--source needs --quote/);
+    expect(() => sh(`edge add b a --quote "${QUOTE}"`)).toThrow(/--quote needs --source/);
+    expect(() => sh(`edge add b a ${src} --locator "§2" --quote "see chapter 1"`)).toThrow(/--quote must be at least 20 characters/);
+    expect(() => sh(`edge add b a ${src} --locator "§2" --quote "Linear Algebra Done Right"`)).toThrow(/--quote must be text from the source/);
+    expect(() => sh(`edge add b a ${src} --locator "Chapter 2, section 2.A" --quote "Chapter 2, section 2.A"`)).toThrow(/--quote must be text from the source/);
+    expect(store.listAllEdges()).toEqual([]);
   });
 });
 

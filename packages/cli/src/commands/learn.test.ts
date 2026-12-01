@@ -28,7 +28,7 @@ describe("evidence add", () => {
     chain(sh, "a", "b", "c");
     sh(`edge add c a`);
     sh(`source add --title S --url https://s.org --tier A`);
-    sh(`edge add c b --source s --locator p1`);
+    sh(`edge add c b --source s --locator p1 --quote "You need b before starting c."`);
     sh(`evidence add a --score full --kind stage --source lesson`); // a: learning, not mastered
     sh(`evidence add c --score misconception --kind stage --source lesson`);
     expect(sh(`evidence add c --score unsure --kind stage --source lesson`).split("\n")).toEqual([
