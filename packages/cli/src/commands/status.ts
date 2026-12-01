@@ -1,16 +1,16 @@
 // status: the session-start summary (hard cap 25 lines).
 import { goalSubgraph, type Edge, type Goal, type GoalId, type Store } from "@learn-anything/core";
+import { edgeVerified } from "../quote.ts";
 import { goalSummary, nextStep, planFields, planJson } from "./goal.ts";
 import { line, output, type Output } from "./output.ts";
 import { dueList, goalView, recheck, resolveTopicId } from "./shared.ts";
 
 const SHOWN_GOALS = 5;
 
-/** Goals none of whose topics has a source link, in goal-list order. */
+/** Goals with no edge in their subgraph whose quote is verified in its source, in goal-list order. */
 function ungroundedGoals(store: Store, goals: readonly Goal[], edges: readonly Edge[]): GoalId[] {
-  const sourced = new Set(store.listAllTopicSources().map((l) => l.topicId));
   return goals
-    .filter((g) => ![...goalSubgraph(edges, resolveTopicId(store, g.targetId)).nodes].some((id) => sourced.has(id)))
+    .filter((g) => !goalSubgraph(edges, resolveTopicId(store, g.targetId)).edges.some((e) => edgeVerified(store, e)))
     .map((g) => g.id);
 }
 

@@ -1,5 +1,6 @@
 // topic add | find | show | split | merge
 import { dueAt, retrievabilityAt, wouldCreateCycle, type Edge, type Store, type Topic } from "@learn-anything/core";
+import { edgeVerified } from "../quote.ts";
 import { CliError, line, output, type Output } from "./output.ts";
 import {
   day,
@@ -66,7 +67,7 @@ export function topicShow(store: Store, args: Args, now: Date): Output {
     id: e.prereqId,
     state: stateOf(masteries, e.prereqId),
     edge: e.evidence?.sourceId ?? "inferred",
-    unverified: e.evidence !== null && e.evidence.quote === null,
+    unverified: e.evidence !== null && !edgeVerified(store, e),
   }));
   const dependents = dependentIds.map((id) => ({ id, state: stateOf(masteries, id) }));
   const sources = store.listTopicSources(topic.id);

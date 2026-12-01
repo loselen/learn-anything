@@ -43,7 +43,7 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 ### Data
 
 - **topics** — atomic topics, each with a can-do statement and 2–3 internal **stages** (knowledge points of increasing difficulty). Stages are stored on the topic, not as graph nodes.
-- **requires** edges — prerequisite relations forming a DAG. Each edge carries an evidence pointer (source + section + verbatim quote) or is marked `inferred`. Sourced edges recorded before quotes were required have no quote and show as `unverified` in `topic show`.
+- **requires** edges — prerequisite relations forming a DAG. Each edge carries an evidence pointer (source + section + verbatim quote) or is marked `inferred`. A sourced edge's quote is **verified** when its source has saved page text and the quote appears in it (compared as in `edge add`). This is derived on every read, not stored, so `source add` again on an old source verifies its genuine quotes. `topic show` (text and JSON) marks every sourced edge whose quote is not verified as `unverified`: no quote, a source without page text, or a quote not in the text.
 - **goals** — target, why, depth (Bloom level), and the set of topics the goal pulls in. Many goals share topics; this shared per-learner graph is the "map".
 - **sources** — title, authors/institution, URL, license, tier, section/page locator, archive.org snapshot, access date, outline (table of contents or unit order as extracted), page text (the page as fetched, in plain text). `source add` requires `--outline`; sources recorded before outlines were required have none. Sources recorded before pages were saved have no page text; `source add` again with the same URL saves it.
 - **topic ↔ source links** — with a role (defines / teaches / prereq evidence / exercise).
@@ -60,13 +60,14 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 - `source add` fetches the URL, turns the HTML into plain text (one line per block; scripts, styles and other hidden content dropped; entities decoded) and saves that text on the source. Fetch limits: 15 s timeout, 5 MB, redirects followed, `User-Agent: learn-anything/<version>` and nothing about the user or machine. A page it cannot read is refused with a message to pick another source, and there is no flag to skip the fetch: HTTP errors (403, Cloudflare blocks), timeouts, network errors and unresolvable hosts, content that is neither HTML nor plain text (PDFs), and pages with under 100 characters of text (pages that need JavaScript).
 - `source add` with a URL already saved updates that source in place: same id, fresh page text, every other field replaced, new access date; its links and edges stay attached.
 - `source read <source>` prints a saved source's page text; `source read <url>` fetches the page under the same limits and prints its text without saving anything.
+- `edge add --source S --quote Q` refuses unless Q appears in S's saved page text. Both are normalised the same way first (HTML entities decoded, lowercase, curly and straight quotes the same, long and short dashes the same, all whitespace including line breaks one space), then compared as a plain substring. A source without page text is refused with a message to run `source add` again with its URL first.
 - Commands run asynchronously because fetching does; the fetcher is passed into each command, so tests use a fake and never reach the network.
 - When a re-check is needed, `next` lists up to 5 due topics to re-check (deepest first, so implicit credit covers the most prerequisites) and the stop-after-misses rule.
 
 - Output is compact plain text by default (one line per item) to keep context small; `--json` for scripts, tests and the future app.
 - All mastery, scheduling and inference logic runs inside the CLI, never in the agent's head.
 - `status` is capped at ~25 lines: active goals (name, last touched), the most recent goal's next step, ungrounded goals (one line of goal ids), number of topics due, language. Everything else is fetched on demand.
-- A goal is **ungrounded** when none of its topics has a source link. This is derived on every `status`, not stored. The learn skill grounds those goals first in any session with web search.
+- A goal is **ungrounded** when no edge in its subgraph has a verified quote; source links alone don't count, and a one-topic goal with no edges stays ungrounded. This is derived on every `status`, not stored, so goals backed only by unverified quotes show as ungrounded until grounded again (`source add` again, then `edge add` again with real quotes). The learn skill grounds those goals first in any session with web search.
 
 ### Path to the app
 
@@ -130,7 +131,7 @@ The tutor teaches in the language the learner writes in, unless the profile over
   - Tier B: well-known reference texts (table of contents), LibreTexts.
   - Tier C: Wikipedia, blogs — confirmation only.
   - Reject pages with no named author or institution, keyword-stuffed listicles, templated pages.
-- Every `requires` edge points to its evidence (`edge add --source` requires `--quote`: at least 20 characters, not the source title or the locator); edges without evidence are marked `inferred` for the check or teaching to confirm.
+- Every `requires` edge points to its evidence (`edge add --source` requires `--quote`: at least 20 characters, not the source title or the locator, and found in the source's saved page text); edges without evidence are marked `inferred` for the check or teaching to confirm.
 - Apply the atomic-topic rule (below). Dedupe each proposed topic with `learn topic find` (text search over can-do statements); the agent judges candidates: same → reuse, overlapping → link with an edge, new → create.
 - Search for sources only when a goal brings in a subject the map hasn't seen; reused areas skip the search. Grounding an ungrounded goal runs the brief for that goal even when its subject is already in the map, links its topics to the sources, and re-adds supported edges with quotes.
 - **No web search available:** only when no search or fetch tool exists; a failed search is no excuse. Map from the model's own knowledge, mark every edge `inferred` with no sources, tell the learner the map isn't grounded yet; `status` lists the goal as `ungrounded` until a later session with web access grounds it.

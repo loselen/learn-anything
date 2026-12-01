@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT } from "./test-helpers.ts";
 
 const QUOTE = "Before this chapter you should know a.";
+/** A page that contains QUOTE. */
+const QUOTE_PAGE = html(`<p>${QUOTE}</p><p>${PAGE_TEXT}</p>`);
 
 describe("goal add / list / show", () => {
   test("add derives bloom from depth and prints the id", async () => {
@@ -57,7 +59,7 @@ describe("goal add / list / show", () => {
 
 describe("edge add / remove", () => {
   test("inferred and sourced edges", async () => {
-    const { store, sh } = fresh();
+    const { store, sh } = fresh(fakeFetch({ "https://b.org": QUOTE_PAGE }));
     await addTopics(sh, "a", "b");
     expect(await sh(`edge add b a`)).toBe("edge topic=b prereq=a evidence=inferred encompass=0");
     await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
@@ -97,6 +99,29 @@ describe("edge add / remove", () => {
     await expect(sh(`edge add b a ${src} --locator "§2" --quote "see chapter 1"`)).rejects.toThrow(/--quote must be at least 20 characters/);
     await expect(sh(`edge add b a ${src} --locator "§2" --quote "Linear Algebra Done Right"`)).rejects.toThrow(/--quote must be text from the source/);
     await expect(sh(`edge add b a ${src} --locator "Chapter 2, section 2.A" --quote "Chapter 2, section 2.A"`)).rejects.toThrow(/--quote must be text from the source/);
+    expect(store.listAllEdges()).toEqual([]);
+  });
+  test("a quote must appear in the source's saved text", async () => {
+    const page = `<h1>Means</h1><p>The &ldquo;mean&rdquo; of a list \u2014 its sum divided</p><p>by its length \u2013 needs division.</p><p>${PAGE_TEXT}</p>`;
+    const { store, sh } = fresh(fakeFetch({ "https://b.org": html(page) }));
+    await addTopics(sh, "a", "b");
+    await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
+    await expect(sh(`edge add b a --source book --locator "§2" --quote "The mean of a list is its average value."`))
+      .rejects.toThrow("--quote is not in the saved text of source 'book'; copy it verbatim from: learn source read book");
+    expect(store.listAllEdges()).toEqual([]);
+    const quote = `THE 'mean' of a list - its sum divided  by its length -- needs division.`;
+    await expect(sh(`edge add b a --source book --locator "§2" --quote "${quote}"`)).rejects.toThrow(/not in the saved text/);
+    const loose = `the \u201cmean\u201d of a list - its sum divided   by its length \u2014 needs division.`;
+    expect(await sh(`edge add b a --source book --locator "§2" --quote "${loose}"`)).toBe("edge topic=b prereq=a evidence=book locator=§2 encompass=0");
+  });
+
+  test("a quote from a source without saved text is refused", async () => {
+    const { store, sh } = fresh();
+    await addTopics(sh, "a", "b");
+    await sh(`source add --title Old --url https://old.org --tier A --outline "${OUTLINE}"`);
+    store.updateSource({ ...store.getSource("old")!, pageText: null });
+    await expect(sh(`edge add b a --source old --locator "§2" --quote "${PAGE_TEXT.slice(0, 40)}"`))
+      .rejects.toThrow("source 'old' has no saved page text; run learn source add again with its URL (https://old.org) first");
     expect(store.listAllEdges()).toEqual([]);
   });
 });
@@ -145,7 +170,7 @@ describe("source add / link", () => {
   });
 
   test("add again with a saved URL updates that source in place", async () => {
-    const pages: Record<string, ReturnType<typeof html>> = { "https://b.org": html(`<p>${PAGE_TEXT}</p>`) };
+    const pages: Record<string, ReturnType<typeof html>> = { "https://b.org": QUOTE_PAGE };
     const { store, sh } = fresh(fakeFetch(pages));
     await addTopics(sh, "a", "b");
     await sh(`source add --title Book --url https://b.org --tier B --outline "${OUTLINE}" --authors Someone --locator "ch. 1"`);

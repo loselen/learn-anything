@@ -1,6 +1,7 @@
 // edge add | remove, source add | read | link
 import { wouldCreateCycle, type Edge, type Source, type SourceTier, type Store, type TopicSourceRole } from "@learn-anything/core";
 import { readPage, type Fetch } from "../page.ts";
+import { quoteInText } from "../quote.ts";
 import { CliError, line, output, type Output } from "./output.ts";
 import { getActiveTopic, getSource, oneOf, opt, pos, req, uniqueId, type Args } from "./shared.ts";
 
@@ -24,6 +25,9 @@ export function edgeAdd(store: Store, args: Args): Output {
     if (text.length < MIN_QUOTE_LENGTH) throw new CliError(`--quote must be at least ${MIN_QUOTE_LENGTH} characters of verbatim source text`);
     if (text === source?.title.trim() || text === locator?.trim()) {
       throw new CliError("--quote must be text from the source, not its title or the locator");
+    }
+    if (source !== undefined && !quoteInText(savedText(source), text)) {
+      throw new CliError(`--quote is not in the saved text of source '${source.id}'; copy it verbatim from: learn source read ${source.id}`);
     }
   }
   const encompassText = opt(args, "encompass");
@@ -85,15 +89,21 @@ export async function sourceRead(store: Store, args: Args, _now: Date, fetch: Fe
   const ref = pos(args, 0, "source");
   const saved = store.getSource(ref);
   if (saved !== null) {
-    if (saved.pageText === null) {
-      throw new CliError(`source '${saved.id}' has no saved page text; run learn source add again with its URL (${saved.url}) first`);
-    }
-    return output([saved.pageText], { id: saved.id, url: saved.url, text: saved.pageText });
+    const text = savedText(saved);
+    return output([text], { id: saved.id, url: saved.url, text });
   }
   const isUrl = /^https?:\/\//i.test(ref);
   if (!isUrl) throw new CliError(`no source '${ref}'`);
   const text = await readPage(fetch, ref);
   return output([text], { url: ref, text });
+}
+
+/** The source's saved page text, or a refusal for sources saved before pages were fetched. */
+function savedText(source: Source): string {
+  if (source.pageText === null) {
+    throw new CliError(`source '${source.id}' has no saved page text; run learn source add again with its URL (${source.url}) first`);
+  }
+  return source.pageText;
 }
 
 export function sourceLink(store: Store, args: Args): Output {
