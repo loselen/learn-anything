@@ -23,15 +23,17 @@ Run `learn topic find <key words of the can-do>`. A subject is **new to the map*
 
 Read sources before you build the chain. A short sketch from memory may only pick search terms; it is never the draft map.
 
-Run the **research brief** (below) with the can-do sentence, the subject and the depth. If your harness can start a subagent, give the brief to one; it only reports, and you run every `learn` command yourself. Without subagents, follow the same brief inline.
+Run the **research brief** (below) with the can-do sentence, the subject and the depth. If your harness can start a subagent, give the brief to one; it only reports (its one `learn` command is `learn source read <url>`, which saves nothing), and you run every other `learn` command yourself. Without subagents, follow the same brief inline.
 
-Register each source in the report (the output is `id=<source-id>`):
+Register each source in the report (the output is `id=<source-id>`).
+
+Never `source add` a URL you haven't fetched and read in this session; a source you know well is no exception.
 
 ```
 learn source add --title "<title>" --url <url> --tier A|B|C --outline "<table of contents or unit order as extracted>" [--authors "<authors>"] [--publisher "<institution>"] [--license "<license>"] [--archive-url <url>] [--locator "<section or page>"]
 ```
 
-**No web search available:** only when you have no search or fetch tool at all. A failed search is no excuse: search again with other terms. Then map from your own knowledge, add no sources, leave every edge inferred, and tell the learner in one line: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." `learn status` lists the goal as `ungrounded` until "Ground an ungrounded goal" (below) runs in a later session.
+**No network:** only when `learn source read` cannot reach the network. A failed search is no excuse: search again with other terms. With no search tool, run the brief on URLs you know; they are still read and quoted. Without network, map from your own knowledge, add no sources, leave every edge inferred, and tell the learner in one line: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." `learn status` lists the goal as `ungrounded` until "Ground an ungrounded goal" (below) runs in a later session.
 
 ### 3. Build the chain from the notes
 
@@ -93,8 +95,8 @@ Hand the printed goal id back to the orchestrator for the check.
 
 Inputs: the can-do sentence, the subject, the depth.
 
-1. Search, then **fetch and read** 2–4 trustworthy sources. Don't cite from memory: report only what you read on a fetched page.
-2. From each source, extract the topics and their order (a curriculum's sequence, a syllabus's week order, a textbook's table of contents, any "prerequisites:" or "before this you should know" line).
+1. Search, then **read** 2–4 trustworthy sources with `learn source read <url>`. Copy outlines and quotes only from its output, not from another fetch tool, whose text may differ. Don't cite from memory: report only what you read.
+2. From each page's text, extract the topics and their order (a curriculum's sequence, a syllabus's week order, a textbook's table of contents, any "prerequisites:" or "before this you should know" line).
 
 | Tier | Use for | Examples |
 |---|---|---|
@@ -130,9 +132,9 @@ One `SOURCE` block per source; one claim line per prerequisite a source states.
 Run this even when the goal's subject is already in the map.
 
 1. `learn roadmap <goal>` lists the goal's topics; `learn goal show <goal>` and `learn topic show <target>` give the can-do, subject and depth.
-2. Run the research brief with them (subagent or inline, as in Draft step 2) and register each source with `learn source add`.
+2. Run the research brief with them (subagent or inline, as in Draft step 2) and register each source with `learn source add`. On a URL already saved it updates that source in place and fetches its page again.
 3. Link each topic to the source section that teaches or defines it with `learn source link` (Draft step 4).
-4. Re-add each edge a claim supports with `learn edge add <topic> <prereq> --source <source> --locator "<section or page>" --quote "<verbatim text>"`; this upgrades the existing edge in place.
+4. Re-add each edge a claim supports with `learn edge add <topic> <prereq> --source <source> --locator "<section or page>" --quote "<verbatim text from learn source read>"`; this upgrades the existing edge in place.
 
 ## Atomic-topic rule
 
