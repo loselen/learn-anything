@@ -18,8 +18,10 @@ The phase skills are separate skills in this skill set: **learn-clarify**, **lea
 2. Run `learn status`. Output (≤ 25 lines):
    - `goal id=… target=… touched=<n>d mastered=<a>/<b>` per active goal, most recent first (or `no goals yet`)
    - `next goal=… topic=… title=… stage=…` for the most recent goal (or `complete=yes`)
+   - optional `ungrounded=<goal ids>`: goals none of whose topics has a source yet
    - `due=<n>`, optional `recheck=yes`, optional `language=<code>`
 3. **Language**: teach in the language the learner writes in. If `status` shows `language=<code>`, use that instead. If the learner asks for a fixed language, run `learn profile set --language <code>`.
+4. **Ungrounded goals**: if `status` shows `ungrounded=<goal ids>` and you have a web search tool, ground those goals first: load **learn-map**, run its source step for each goal's subjects, and link each topic to its source with `learn source link`.
 
 ## 2. Route the request
 

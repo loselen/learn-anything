@@ -61,7 +61,8 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 
 - Output is compact plain text by default (one line per item) to keep context small; `--json` for scripts, tests and the future app.
 - All mastery, scheduling and inference logic runs inside the CLI, never in the agent's head.
-- `status` is capped at ~25 lines: active goals (name, last touched), the most recent goal's next step, number of topics due, language. Everything else is fetched on demand.
+- `status` is capped at ~25 lines: active goals (name, last touched), the most recent goal's next step, ungrounded goals (one line of goal ids), number of topics due, language. Everything else is fetched on demand.
+- A goal is **ungrounded** when none of its topics has a source link. This is derived on every `status`, not stored. The learn skill grounds those goals first in any session with web search.
 
 ### Path to the app
 
@@ -127,7 +128,7 @@ The tutor teaches in the language the learner writes in, unless the profile over
 - Every `requires` edge points to its evidence (`edge add --source` requires `--quote`: at least 20 characters, not the source title or the locator; the CLI does not fetch the page); edges without evidence are marked `inferred` for the check or teaching to confirm.
 - Apply the atomic-topic rule (below). Dedupe each proposed topic with `learn topic find` (text search over can-do statements); the agent judges candidates: same → reuse, overlapping → link with an edge, new → create.
 - Search for sources only when a goal brings in a subject the map hasn't seen; reused areas skip the search.
-- **No web search available:** map from the model's own knowledge, mark every edge `inferred` with no sources, tell the learner the map isn't grounded yet, and ground it in a later session with web access.
+- **No web search available:** map from the model's own knowledge, mark every edge `inferred` with no sources, tell the learner the map isn't grounded yet; `status` lists the goal as `ungrounded` until a later session with web access grounds it.
 
 #### Atomic topic rule
 

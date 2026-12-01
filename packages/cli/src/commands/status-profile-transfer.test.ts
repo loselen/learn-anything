@@ -23,9 +23,24 @@ describe("status", () => {
       `goal id=do-b target="do b" touched=7d mastered=1/2`,
       `goal id=do-x target="do x" touched=8d mastered=0/1`,
       `next goal=do-b topic=b title=b stage=1/2`,
+      `ungrounded=do-b,do-x`,
       `due=1`,
       `language=de`,
     ]);
+  });
+
+  test("ungrounded lists goals none of whose topics has a source link", () => {
+    const { run, sh } = fresh();
+    chain(sh, "a", "b");
+    addTopics(sh, "x");
+    sh(`goal add --target b --text "do b" --why w --depth use`);
+    sh(`goal add --target x --text "do x" --why w --depth gist`, at(1));
+    sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
+    sh(`source link a book --role teaches --locator p1`);
+    expect(sh(`status`, at(2)).split("\n")).toContain("ungrounded=do-x");
+    sh(`source link x book --role teaches --locator p2`);
+    expect(sh(`status`, at(2))).not.toContain("ungrounded");
+    expect(run([`status`], at(2)).json).toMatchObject({ ungrounded: [] });
   });
 
   test("recheck=yes after a long gap; complete goals say so", () => {
