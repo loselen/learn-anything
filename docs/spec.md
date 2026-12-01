@@ -43,7 +43,7 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 ### Data
 
 - **topics** — atomic topics, each with a can-do statement and 2–3 internal **stages** (knowledge points of increasing difficulty). Stages are stored on the topic, not as graph nodes.
-- **requires** edges — prerequisite relations forming a DAG. Each edge carries an evidence pointer (source + section) or is marked `inferred`.
+- **requires** edges — prerequisite relations forming a DAG. Each edge carries an evidence pointer (source + section + verbatim quote) or is marked `inferred`. Sourced edges recorded before quotes were required have no quote and show as `unverified` in `topic show`.
 - **goals** — target, why, depth (Bloom level), and the set of topics the goal pulls in. Many goals share topics; this shared per-learner graph is the "map".
 - **sources** — title, authors/institution, URL, license, tier, section/page locator, archive.org snapshot, access date.
 - **topic ↔ source links** — with a role (defines / teaches / prereq evidence / exercise).
@@ -124,7 +124,7 @@ The tutor teaches in the language the learner writes in, unless the profile over
   - Tier B: well-known reference texts (table of contents), LibreTexts.
   - Tier C: Wikipedia, blogs — confirmation only.
   - Reject pages with no named author or institution, keyword-stuffed listicles, templated pages.
-- Every `requires` edge points to its evidence; edges without evidence are marked `inferred` for the check or teaching to confirm.
+- Every `requires` edge points to its evidence (`edge add --source` requires `--quote`: at least 20 characters, not the source title or the locator; the CLI does not fetch the page); edges without evidence are marked `inferred` for the check or teaching to confirm.
 - Apply the atomic-topic rule (below). Dedupe each proposed topic with `learn topic find` (text search over can-do statements); the agent judges candidates: same → reuse, overlapping → link with an edge, new → create.
 - Search for sources only when a goal brings in a subject the map hasn't seen; reused areas skip the search.
 - **No web search available:** map from the model's own knowledge, mark every edge `inferred` with no sources, tell the learner the map isn't grounded yet, and ground it in a later session with web access.

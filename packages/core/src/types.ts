@@ -38,6 +38,8 @@ export interface Topic {
 export interface EdgeEvidence {
   sourceId: SourceId;
   locator: string;
+  /** Verbatim text from the source; null on edges recorded before quotes were required (unverified). */
+  quote: string | null;
 }
 
 /** `topicId` requires `prereqId`. */

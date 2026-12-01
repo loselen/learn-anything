@@ -15,8 +15,8 @@ test("map → check → teach → mastery → review → status", () => {
   const adding = add("Adding fractions", "Given two fractions, add them");
   expect(adding).toBe("adding-fractions");
   const book = sh(`source add --title "Open Arithmetic" --url https://example.org/arith --tier A --authors "Open Uni"`).replace("id=", "");
-  sh(`edge add ${addition} ${counting} --source ${book} --locator "ch. 1" --encompass 0.5`);
-  sh(`edge add ${multiplication} ${addition} --source ${book} --locator "ch. 2" --encompass 0.5`);
+  sh(`edge add ${addition} ${counting} --source ${book} --locator "ch. 1" --quote "Addition builds on counting forward." --encompass 0.5`);
+  sh(`edge add ${multiplication} ${addition} --source ${book} --locator "ch. 2" --quote "Multiplication is repeated addition." --encompass 0.5`);
   sh(`edge add ${fractions} ${multiplication}`);
   sh(`edge add ${adding} ${fractions} --encompass 0.8`);
   sh(`edge add ${adding} ${addition}`);

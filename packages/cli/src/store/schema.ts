@@ -131,6 +131,9 @@ export const MIGRATIONS: readonly string[] = [
     INSERT INTO topic_fts (rowid, title, can_do) VALUES (new.pk, new.title, new.can_do);
   END;
   `,
+  /* 2: verbatim quote on sourced edges; NULL on edges recorded before it was required */ `
+  ALTER TABLE edges ADD COLUMN quote TEXT;
+  `,
 ];
 
 /** Applies every migration newer than the database's `user_version`, each in its own transaction. */

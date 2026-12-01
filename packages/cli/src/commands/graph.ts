@@ -5,6 +5,7 @@ import { getActiveTopic, getSource, oneOf, opt, pos, req, uniqueId, type Args } 
 
 const TIERS: readonly SourceTier[] = ["A", "B", "C"];
 const ROLES: readonly TopicSourceRole[] = ["defines", "teaches", "prereq_evidence", "exercise"];
+const MIN_QUOTE_LENGTH = 20;
 
 export function edgeAdd(store: Store, args: Args): Output {
   const topic = getActiveTopic(store, pos(args, 0, "topicId"));
@@ -13,7 +14,17 @@ export function edgeAdd(store: Store, args: Args): Output {
   const locator = opt(args, "locator");
   if (sourceId !== undefined && locator === undefined) throw new CliError("--source needs --locator (section or page)");
   if (locator !== undefined && sourceId === undefined) throw new CliError("--locator needs --source");
-  if (sourceId !== undefined) getSource(store, sourceId);
+  const source = sourceId === undefined ? undefined : getSource(store, sourceId);
+  const quote = opt(args, "quote");
+  if (sourceId !== undefined && quote === undefined) throw new CliError("--source needs --quote (verbatim text from the source)");
+  if (quote !== undefined && sourceId === undefined) throw new CliError("--quote needs --source");
+  if (quote !== undefined) {
+    const text = quote.trim();
+    if (text.length < MIN_QUOTE_LENGTH) throw new CliError(`--quote must be at least ${MIN_QUOTE_LENGTH} characters of verbatim source text`);
+    if (text === source?.title.trim() || text === locator?.trim()) {
+      throw new CliError("--quote must be text from the source, not its title or the locator");
+    }
+  }
   const encompassText = opt(args, "encompass");
   const encompass = encompassText === undefined ? 0 : Number(encompassText);
   if (encompassText !== undefined && (encompassText.trim() === "" || !(encompass >= 0 && encompass <= 1))) {
@@ -26,7 +37,7 @@ export function edgeAdd(store: Store, args: Args): Output {
   const edge: Edge = {
     topicId: topic.id,
     prereqId: prereq.id,
-    evidence: sourceId === undefined || locator === undefined ? null : { sourceId, locator },
+    evidence: sourceId === undefined || locator === undefined ? null : { sourceId, locator, quote: quote ?? null },
     encompass,
   };
   store.addEdge(edge);

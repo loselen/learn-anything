@@ -66,6 +66,7 @@ export function topicShow(store: Store, args: Args, now: Date): Output {
     id: e.prereqId,
     state: stateOf(masteries, e.prereqId),
     edge: e.evidence?.sourceId ?? "inferred",
+    unverified: e.evidence !== null && e.evidence.quote === null,
   }));
   const dependents = dependentIds.map((id) => ({ id, state: stateOf(masteries, id) }));
   const sources = store.listTopicSources(topic.id);
@@ -92,7 +93,7 @@ export function topicShow(store: Store, args: Args, now: Date): Output {
       }),
     );
   }
-  for (const p of prereqs) lines.push(line("prereq", p));
+  for (const { unverified, ...p } of prereqs) lines.push(line("prereq", p) + (unverified ? " unverified" : ""));
   for (const d of dependents) lines.push(line("dependent", d));
   for (const s of sources) lines.push(line("source", { id: s.sourceId, role: s.role, locator: s.locator ?? undefined }));
   for (const e of evidence) {
