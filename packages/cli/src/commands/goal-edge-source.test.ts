@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT, pageWith } from "./test-helpers.ts";
+import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT, pageWith, pdf } from "./test-helpers.ts";
 
 const QUOTE = "Before this chapter you should know a.";
 /** A page that contains QUOTE. */
@@ -157,13 +157,13 @@ describe("source add / link", () => {
   test("add refuses a page it cannot read and saves nothing", async () => {
     const { store, sh } = fresh(fakeFetch({
       "https://x.org/blocked": { status: 403, contentType: "text/html", body: `<p>${PAGE_TEXT}</p>` },
-      "https://x.org/book.pdf": { status: 200, contentType: "application/pdf", body: "%PDF-1.7" },
+      "https://x.org/file.zip": { status: 200, contentType: "application/zip", body: "PK" },
       "https://x.org/app": html(`<div id="root"></div><noscript>You need to enable JavaScript to run this app.</noscript><script src="app.js"></script>`),
       "https://example.invalid/": new Error("Unable to connect. Is the computer able to access the url?"),
     }));
     const add = (url: string) => sh(`source add --title S --url ${url} --tier A --outline "${OUTLINE}"`);
     await expect(add("https://x.org/blocked")).rejects.toThrow("cannot read https://x.org/blocked: HTTP 403; pick another source");
-    await expect(add("https://x.org/book.pdf")).rejects.toThrow(/content type application\/pdf is not HTML or plain text/);
+    await expect(add("https://x.org/file.zip")).rejects.toThrow(/content type application\/zip is not HTML, plain text or PDF/);
     await expect(add("https://x.org/app")).rejects.toThrow(/no readable text \(the page may need JavaScript\)/);
     await expect(add("https://example.invalid/")).rejects.toThrow(/cannot read https:\/\/example.invalid\/: Unable to connect/);
     expect(store.listSources()).toEqual([]);
@@ -203,6 +203,23 @@ describe("source add / link", () => {
     expect(await sh(`source read https://new.org/x`)).toBe(`New\n${PAGE_TEXT}`);
     expect((await run(["source", "read", "https://new.org/x", "--json"])).json).toEqual({ url: "https://new.org/x", text: `New\n${PAGE_TEXT}` });
     expect(store.listSources().map((x) => x.id)).toEqual(["book"]);
+  });
+
+  test("read prints a PDF's text with a [page N] line at the start of each page", async () => {
+    const one = "Chapter one is about sets, their elements and their subsets.";
+    const two = "Chapter two is about functions between two sets, maps and arrows.";
+    const { sh } = fresh(fakeFetch({ "https://b.org/book.pdf": { status: 200, contentType: "application/pdf", body: pdf([one, two]) } }));
+    expect(await sh(`source read https://b.org/book.pdf`)).toBe(`[page 1]\n${one}\n\n[page 2]\n${two}`);
+  });
+
+  test("read refuses a scanned PDF (no text layer) and a broken one", async () => {
+    const pdfPage = (body: Uint8Array) => ({ status: 200, contentType: "application/pdf", body });
+    const { sh } = fresh(fakeFetch({
+      "https://b.org/scan.pdf": pdfPage(pdf(Array(20).fill(""))),
+      "https://b.org/broken.pdf": pdfPage(new TextEncoder().encode("%PDF-1.4 not really a PDF")),
+    }));
+    await expect(sh(`source read https://b.org/scan.pdf`)).rejects.toThrow("cannot read https://b.org/scan.pdf: no readable text (the PDF may be scanned images); pick another source");
+    await expect(sh(`source read https://b.org/broken.pdf`)).rejects.toThrow(/cannot read https:\/\/b.org\/broken.pdf: cannot parse the PDF \(.+\); pick another source/);
   });
 
   test("read errors", async () => {
