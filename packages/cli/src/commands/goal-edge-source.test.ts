@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT } from "./test-helpers.ts";
+import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT, pageWith } from "./test-helpers.ts";
 
 const QUOTE = "Before this chapter you should know a.";
 /** A page that contains QUOTE. */
-const QUOTE_PAGE = html(`<p>${QUOTE}</p><p>${PAGE_TEXT}</p>`);
+const QUOTE_PAGE = pageWith(QUOTE);
 
 describe("goal add / list / show", () => {
   test("add derives bloom from depth and prints the id", async () => {
