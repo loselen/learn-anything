@@ -13,6 +13,8 @@ export const at = (days: number) => new Date(T0.getTime() + days * MS_PER_DAY);
 /** Text of the page the fake fetcher serves for every URL it has no other page for. */
 export const PAGE_TEXT = "An open textbook page with enough text to count as readable. ".repeat(5).trim();
 export const html = (body: string): FetchedPage => ({ status: 200, contentType: "text/html; charset=utf-8", body: `<html><body>${body}</body></html>` });
+/** A readable page holding `text` (a quote the test needs to find) followed by PAGE_TEXT. */
+export const pageWith = (text: string): FetchedPage => html(`<p>${text}</p><p>${PAGE_TEXT}</p>`);
 
 /** A fetcher that never touches the network: `pages` by URL, PAGE_TEXT as HTML for any other URL. */
 export function fakeFetch(pages: Record<string, FetchedPage | Error> = {}): Fetch {

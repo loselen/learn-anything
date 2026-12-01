@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT } from "./test-helpers.ts";
+import { addTopics, at, chain, fakeFetch, fresh, OUTLINE, PAGE_TEXT, pageWith } from "./test-helpers.ts";
 
 describe("status", () => {
   test("empty database: one line", async () => {
@@ -31,7 +31,7 @@ describe("status", () => {
 
   test("ungrounded lists goals with no edge whose quote is verified in its source", async () => {
     const quote = "Before b you should know a.";
-    const { store, run, sh } = fresh(fakeFetch({ "https://b.org": html(`<p>${quote}</p><p>${PAGE_TEXT}</p>`) }));
+    const { store, run, sh } = fresh(fakeFetch({ "https://b.org": pageWith(quote) }));
     await addTopics(sh, "a", "b", "x", "y");
     await sh(`goal add --target b --text "do b" --why w --depth use`);
     await sh(`goal add --target y --text "do y" --why w --depth gist`, at(1));

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT } from "./test-helpers.ts";
+import { addTopics, at, chain, fakeFetch, fresh, OUTLINE, pageWith } from "./test-helpers.ts";
 
 describe("evidence add", () => {
   test("stage passes advance the stage; a later-day transfer masters the topic", async () => {
@@ -24,7 +24,7 @@ describe("evidence add", () => {
   });
 
   test("failing the same stage twice flags prerequisites to check", async () => {
-    const { sh } = fresh(fakeFetch({ "https://s.org": html(`<p>You need b before starting c.</p><p>${PAGE_TEXT}</p>`) }));
+    const { sh } = fresh(fakeFetch({ "https://s.org": pageWith("You need b before starting c.") }));
     await chain(sh, "a", "b", "c");
     await sh(`edge add c a`);
     await sh(`source add --title S --url https://s.org --tier A --outline "${OUTLINE}"`);

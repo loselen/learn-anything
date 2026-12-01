@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT } from "./test-helpers.ts";
+import { addTopics, at, chain, fakeFetch, fresh, OUTLINE, PAGE_TEXT, pageWith } from "./test-helpers.ts";
 
 describe("topic add", () => {
   test("creates the topic and prints its slug id", async () => {
@@ -64,7 +64,7 @@ describe("topic show", () => {
 
   test("sourced edges whose quote is not in the source's saved text are marked unverified", async () => {
     const quote = "Readers should already know a well.";
-    const { store, sh, run } = fresh(fakeFetch({ "https://b.org": html(`<p>${quote}</p><p>${PAGE_TEXT}</p>`) }));
+    const { store, sh, run } = fresh(fakeFetch({ "https://b.org": pageWith(quote) }));
     await addTopics(sh, "a", "b", "d", "e", "c");
     await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
     await sh(`source add --title Old --url https://old.org --tier A --outline "${OUTLINE}"`);
@@ -85,7 +85,7 @@ describe("topic show", () => {
 
   test("adding an old source again verifies its genuine quotes, not invented ones", async () => {
     const quote = "Readers should already know a well.";
-    const { store, sh } = fresh(fakeFetch({ "https://b.org": html(`<p>${quote}</p><p>${PAGE_TEXT}</p>`) }));
+    const { store, sh } = fresh(fakeFetch({ "https://b.org": pageWith(quote) }));
     await addTopics(sh, "a", "b", "c");
     await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
     store.updateSource({ ...store.getSource("book")!, pageText: null });
