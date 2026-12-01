@@ -65,6 +65,11 @@ const COMMANDS: Record<string, Command> = {
 
 export const COMMAND_NAMES = Object.keys(COMMANDS);
 
+/** The `--` options a command accepts, without the global ones. */
+export function commandOptions(name: string): string[] {
+  return Object.keys(COMMANDS[name]?.options ?? {});
+}
+
 const SCORE = "full|partial|misconception|unsure";
 export const USAGE = `learn ${VERSION}: the learner map behind the learn-anything skills
 
