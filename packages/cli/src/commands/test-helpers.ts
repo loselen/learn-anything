@@ -16,7 +16,10 @@ export const html = (body: string): FetchedPage => ({ status: 200, contentType: 
 /** A readable page holding `text` (a quote the test needs to find) followed by PAGE_TEXT. */
 export const pageWith = (text: string): FetchedPage => html(`<p>${text}</p><p>${PAGE_TEXT}</p>`);
 
-/** A PDF with one page per entry of `pages`, each page holding that text (ASCII only); a page of "" has no text, like a scan. */
+/**
+ * A PDF with one page per entry of `pages`, each page holding that text on one line (ASCII only); a page of "" has no text,
+ * like a scan. Keep each text under about 80 characters: pdf.js drops what runs past the page edge.
+ */
 export function pdf(pages: string[]): Uint8Array {
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
