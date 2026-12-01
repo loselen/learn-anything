@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addTopics, at, chain, fresh, OUTLINE, PAGE_TEXT } from "./test-helpers.ts";
+import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT } from "./test-helpers.ts";
 
 describe("status", () => {
   test("empty database: one line", async () => {
@@ -29,16 +29,21 @@ describe("status", () => {
     ]);
   });
 
-  test("ungrounded lists goals none of whose topics has a source link", async () => {
-    const { run, sh } = fresh();
-    await chain(sh, "a", "b");
-    await addTopics(sh, "x");
+  test("ungrounded lists goals with no edge whose quote is verified in its source", async () => {
+    const quote = "Before b you should know a.";
+    const { store, run, sh } = fresh(fakeFetch({ "https://b.org": html(`<p>${quote}</p><p>${PAGE_TEXT}</p>`) }));
+    await addTopics(sh, "a", "b", "x", "y");
     await sh(`goal add --target b --text "do b" --why w --depth use`);
-    await sh(`goal add --target x --text "do x" --why w --depth gist`, at(1));
+    await sh(`goal add --target y --text "do y" --why w --depth gist`, at(1));
     await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
     await sh(`source link a book --role teaches --locator p1`);
-    expect((await sh(`status`, at(2))).split("\n")).toContain("ungrounded=do-x");
-    await sh(`source link x book --role teaches --locator p2`);
+    await sh(`source link b book --role teaches --locator p2`);
+    store.addEdge({ topicId: "b", prereqId: "a", evidence: { sourceId: "book", locator: "§1", quote: "Invented: b needs a first." }, encompass: 0 });
+    await sh(`edge add y x`);
+    expect((await sh(`status`, at(2))).split("\n")).toContain("ungrounded=do-y,do-b");
+    await sh(`edge add b a --source book --locator "§1" --quote "${quote}"`);
+    expect((await sh(`status`, at(2))).split("\n")).toContain("ungrounded=do-y");
+    await sh(`edge add y b --source book --locator "§1" --quote "${quote}"`);
     expect(await sh(`status`, at(2))).not.toContain("ungrounded");
     expect((await run([`status`], at(2))).json).toMatchObject({ ungrounded: [] });
   });
@@ -122,7 +127,7 @@ describe("export / import", () => {
     await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}" --authors Someone --license "CC BY"`);
     await sh(`source link t2 book --role teaches --locator p1`);
     await sh(`source link dup book --role exercise`);
-    await sh(`edge add t3 t1 --source book --locator "§1" --quote "Topic t3 assumes t1 is known." --encompass 0.5`);
+    await sh(`edge add t3 t1 --source book --locator "§1" --quote "An open textbook page with enough text" --encompass 0.5`);
     await sh(`goal add --target t6 --text "do t6" --why w --depth use`);
     await sh(`check start do-t6 --self low`);
     await sh(`check infer do-t6 t2 --score full`);

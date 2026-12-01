@@ -38,7 +38,7 @@ export interface Topic {
 export interface EdgeEvidence {
   sourceId: SourceId;
   locator: string;
-  /** Verbatim text from the source; null on edges recorded before quotes were required (unverified). */
+  /** Verbatim text from the source; null on edges recorded before quotes were required. Verified only when it appears in the source's saved page text. */
   quote: string | null;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addTopics, at, chain, fresh, OUTLINE } from "./test-helpers.ts";
+import { addTopics, at, chain, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT } from "./test-helpers.ts";
 
 describe("topic add", () => {
   test("creates the topic and prints its slug id", async () => {
@@ -62,16 +62,39 @@ describe("topic show", () => {
     ]);
   });
 
-  test("sourced edges without a quote are marked unverified", async () => {
-    const { store, sh } = fresh();
-    await addTopics(sh, "a", "b", "c");
+  test("sourced edges whose quote is not in the source's saved text are marked unverified", async () => {
+    const quote = "Readers should already know a well.";
+    const { store, sh, run } = fresh(fakeFetch({ "https://b.org": html(`<p>${quote}</p><p>${PAGE_TEXT}</p>`) }));
+    await addTopics(sh, "a", "b", "d", "e", "c");
     await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
-    await sh(`edge add c a --source book --locator "§1" --quote "Readers should already know a well."`);
+    await sh(`source add --title Old --url https://old.org --tier A --outline "${OUTLINE}"`);
+    await sh(`edge add c a --source book --locator "§1" --quote "${quote}"`);
+    await sh(`edge add c e --source old --locator "§1" --quote "${PAGE_TEXT.slice(0, 40)}"`);
+    store.updateSource({ ...store.getSource("old")!, pageText: null });
     store.addEdge({ topicId: "c", prereqId: "b", evidence: { sourceId: "book", locator: "§2", quote: null }, encompass: 0 });
+    store.addEdge({ topicId: "c", prereqId: "d", evidence: { sourceId: "book", locator: "§3", quote: "Readers must know d first." }, encompass: 0 });
     expect((await sh(`topic show c`)).split("\n").filter((l) => l.startsWith("prereq"))).toEqual([
       `prereq id=a state=unknown edge=book`,
       `prereq id=b state=unknown edge=book unverified`,
+      `prereq id=d state=unknown edge=book unverified`,
+      `prereq id=e state=unknown edge=old unverified`,
     ]);
+    const json = (await run(["topic", "show", "c", "--json"])).json as { prereqs: { id: string; unverified: boolean }[] };
+    expect(json.prereqs.map((p) => [p.id, p.unverified])).toEqual([["a", false], ["b", true], ["d", true], ["e", true]]);
+  });
+
+  test("adding an old source again verifies its genuine quotes, not invented ones", async () => {
+    const quote = "Readers should already know a well.";
+    const { store, sh } = fresh(fakeFetch({ "https://b.org": html(`<p>${quote}</p><p>${PAGE_TEXT}</p>`) }));
+    await addTopics(sh, "a", "b", "c");
+    await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
+    store.updateSource({ ...store.getSource("book")!, pageText: null });
+    store.addEdge({ topicId: "c", prereqId: "a", evidence: { sourceId: "book", locator: "§1", quote }, encompass: 0 });
+    store.addEdge({ topicId: "c", prereqId: "b", evidence: { sourceId: "book", locator: "§2", quote: "Invented: c needs b first." }, encompass: 0 });
+    const prereqs = async () => (await sh(`topic show c`)).split("\n").filter((l) => l.startsWith("prereq"));
+    expect(await prereqs()).toEqual([`prereq id=a state=unknown edge=book unverified`, `prereq id=b state=unknown edge=book unverified`]);
+    await sh(`source add --title Book --url https://b.org --tier A --outline "${OUTLINE}"`);
+    expect(await prereqs()).toEqual([`prereq id=a state=unknown edge=book`, `prereq id=b state=unknown edge=book unverified`]);
   });
 
   test("mastered topics show stability, retrievability and due date; at most 5 evidence rows", async () => {

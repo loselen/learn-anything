@@ -1,9 +1,10 @@
 // One realistic learner flow, driven through the command layer against a real SQLite store.
 import { expect, test } from "bun:test";
-import { at, fresh, OUTLINE } from "./commands/test-helpers.ts";
+import { at, fakeFetch, fresh, html, OUTLINE, PAGE_TEXT } from "./commands/test-helpers.ts";
 
 test("map → check → teach → mastery → review → status", async () => {
-  const { store, sh, run } = fresh();
+  const page = `<h2>ch. 1</h2><p>Addition builds on counting forward.</p><h2>ch. 2</h2><p>Multiplication is repeated addition.</p><p>${PAGE_TEXT}</p>`;
+  const { store, sh, run } = fresh(fakeFetch({ "https://example.org/arith": html(page) }));
 
   // Map: five topics from a source, a goal on the last one.
   const add = async (title: string, canDo: string) =>
