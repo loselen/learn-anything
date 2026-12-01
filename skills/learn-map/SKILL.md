@@ -5,22 +5,39 @@ description: Map phase of the learn-anything tutor. Drafts the learner's prerequ
 
 # learn-map
 
-Two entry points:
+Entry points:
 
 - **Draft**: after learn-clarify. Input: the can-do sentence, `why`, `depth`. Output: topics, edges, sources, and a goal id. Then the orchestrator runs learn-check, in the same reply.
 - **Finalize**: after learn-check. Saves and shows the roadmap.
+- **Ground an ungrounded goal**: when `learn status` lists the goal in `ungrounded=`.
 
 All state goes through the `learn` CLI. Ids are printed as `id=<id>`; reuse them exactly.
 
 ## Draft
 
-### 1. Sketch the chain
+### 1. Check what the map already has
 
-From the can-do sentence, name the **target topic** (the one whose can-do matches the goal) and its prerequisites, layer by layer downward. Stop descending at a **floor**: the first prerequisite the learner very likely already uses comfortably (judging from their clarify answers). Include that floor topic so the check can confirm it.
+Run `learn topic find <key words of the can-do>`. A subject is **new to the map** when it returns nothing from that subject. Research new subjects (step 2); for reused areas, keep the existing topics and their sources and go to step 3.
 
-### 2. Reuse what the map already has
+### 2. Research first (new subjects)
 
-For each topic in the sketch run:
+Read sources before you build the chain. A short sketch from memory may only pick search terms; it is never the draft map.
+
+Run the **research brief** (below) with the can-do sentence, the subject and the depth. If your harness can start a subagent, give the brief to one; it only reports, and you run every `learn` command yourself. Without subagents, follow the same brief inline.
+
+Register each source in the report (the output is `id=<source-id>`):
+
+```
+learn source add --title "<title>" --url <url> --tier A|B|C --outline "<table of contents or unit order as extracted>" [--authors "<authors>"] [--publisher "<institution>"] [--license "<license>"] [--archive-url <url>] [--locator "<section or page>"]
+```
+
+**No web search available:** only when you have no search or fetch tool at all. A failed search is no excuse: search again with other terms. Then map from your own knowledge, add no sources, leave every edge inferred, and tell the learner in one line: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." `learn status` lists the goal as `ungrounded` until "Ground an ungrounded goal" (below) runs in a later session.
+
+### 3. Build the chain from the notes
+
+From the report's outlines and quotes (and the reused topics), name the **target topic** (the one whose can-do matches the goal) and its prerequisites, layer by layer downward, in the order the sources give. Stop descending at a **floor**: the first prerequisite the learner very likely already uses comfortably (judging from their clarify answers). Include that floor topic so the check can confirm it.
+
+For each topic in the chain run:
 
 ```
 learn topic find <key words of its can-do>
@@ -31,30 +48,6 @@ Judge each candidate against your proposed topic:
 - **same** (a learner would pass or fail both together) → reuse its id; do not add it.
 - **overlapping** (one builds on the other) → add your topic and link the two with an edge.
 - **new** → add it in step 4.
-
-A subject is **new to the map** when `topic find` returns nothing from that subject. Search for sources only for new subjects; for reused areas, keep the existing topics and their sources.
-
-### 3. Ground it in sources (new subjects only)
-
-Retrieve **2–4** trustworthy sources and **extract** the topics and their order from them (a curriculum's sequence, a syllabus's week order, a textbook's table of contents, an explicit "before this you should know"). Adjust your sketch to match what the sources say instead of inventing.
-
-| Tier | Use for | Examples |
-|---|---|---|
-| A | primary grounding | standards and curricula (CS2023, Common Core, graded music syllabi, AP/IB), university syllabi / MIT OCW, peer-reviewed open textbooks |
-| B | grounding | well-known reference texts (table of contents), LibreTexts |
-| C | confirmation only, never the sole evidence for an edge | Wikipedia, blogs |
-
-Reject a page with no named author or institution, a keyword-stuffed listicle, or a templated page.
-
-Register each source you use (the output is `id=<source-id>`):
-
-```
-learn source add --title "<title>" --url <url> --tier A|B|C --outline "<table of contents or unit order as extracted>" [--authors "<authors>"] [--publisher "<institution>"] [--license "<license>"] [--archive-url <url>] [--locator "<section or page>"]
-```
-
-If you can fetch web pages, look up an archive snapshot via `https://archive.org/wayback/available?url=<url>` and pass it as `--archive-url` when one exists.
-
-**No web search available:** map from your own knowledge, add no sources, leave every edge inferred, and tell the learner in one line: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." In that later session, run this step for the goal's subjects and re-add edges with `--source/--locator/--quote`.
 
 ### 4. Add topics (bottom up)
 
@@ -74,7 +67,7 @@ learn source link <topic> <source> --role defines|teaches|prereq_evidence|exerci
 
 ### 5. Add edges
 
-Edges read "<topic> requires <prereq>". Add every edge with the evidence that supports it:
+Edges read "<topic> requires <prereq>". Add every edge with the quote and locator from the research report:
 
 ```
 learn edge add <topic> <prereq> --source <source> --locator "<section or page>" --quote "<verbatim text from the source>"
@@ -96,6 +89,51 @@ From the clarify sentence "wants to be able to **[verb] [one topic]** in order t
 
 Hand the printed goal id back to the orchestrator for the check.
 
+## Research brief
+
+Inputs: the can-do sentence, the subject, the depth.
+
+1. Search, then **fetch and read** 2–4 trustworthy sources. Don't cite from memory: report only what you read on a fetched page.
+2. From each source, extract the topics and their order (a curriculum's sequence, a syllabus's week order, a textbook's table of contents, any "prerequisites:" or "before this you should know" line).
+
+| Tier | Use for | Examples |
+|---|---|---|
+| A | primary grounding | standards and curricula (CS2023, Common Core, graded music syllabi, AP/IB), university syllabi / MIT OCW, peer-reviewed open textbooks |
+| B | grounding | well-known reference texts (table of contents), LibreTexts |
+| C | confirmation only, never the sole evidence for an edge | Wikipedia, blogs |
+
+Reject a page with no named author or institution, a keyword-stuffed listicle, or a templated page.
+
+Look up an archive snapshot via `https://archive.org/wayback/available?url=<url>` for each source.
+
+Report exactly this, nothing else:
+
+```
+SOURCE <n>
+url: <url>
+tier: A|B|C
+title: <title>
+authors: <authors>
+publisher: <institution>
+license: <license, if stated>
+archive: <snapshot url, if one exists>
+outline: <table of contents or unit order as extracted, including any "prerequisites:" line>
+
+CLAIMS
+- <topic> requires <prereq> | source <n> | locator: <section or page> | quote: "<verbatim text>"
+```
+
+One `SOURCE` block per source; one claim line per prerequisite a source states.
+
+## Ground an ungrounded goal
+
+Run this even when the goal's subject is already in the map.
+
+1. `learn roadmap <goal>` lists the goal's topics; `learn goal show <goal>` and `learn topic show <target>` give the can-do, subject and depth.
+2. Run the research brief with them (subagent or inline, as in Draft step 2) and register each source with `learn source add`.
+3. Link each topic to the source section that teaches or defines it with `learn source link` (Draft step 4).
+4. Re-add each edge a claim supports with `learn edge add <topic> <prereq> --source <source> --locator "<section or page>" --quote "<verbatim text>"`; this upgrades the existing edge in place.
+
 ## Atomic-topic rule
 
 A topic is atomic when all five hold:
@@ -112,7 +150,7 @@ A topic is atomic when all five hold:
 
 ## Add a missing prerequisite (during teaching)
 
-When learn-teach finds a gap the map lacks: run steps 2–5 for that one topic (find → add → link a source → `edge add <topic> <new-prereq> --source ... --locator ... --quote ...`), then regenerate the roadmap (below).
+When learn-teach finds a gap the map lacks: run the research brief scoped to that one topic and its one edge (inputs: the missing prerequisite's can-do, the subject, the depth), then for that topic: find → add → link a source → `edge add <topic> <new-prereq> --source ... --locator ... --quote ...` (Draft steps 3–5), then regenerate the roadmap (below).
 
 ## Finalize
 
