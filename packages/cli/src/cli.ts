@@ -37,7 +37,7 @@ const COMMANDS: Record<string, Command> = {
   "topic show": { maxArgs: 1, run: topicShow },
   "topic split": { options: { stage: str, title: str, "can-do": str, "stage-text": strs }, maxArgs: 1, run: topicSplit },
   "topic merge": { maxArgs: 2, run: topicMerge },
-  "edge add": { options: { source: str, locator: str, encompass: str }, maxArgs: 2, run: edgeAdd },
+  "edge add": { options: { source: str, locator: str, quote: str, encompass: str }, maxArgs: 2, run: edgeAdd },
   "edge remove": { maxArgs: 2, run: edgeRemove },
   "source add": {
     options: { title: str, url: str, tier: str, authors: str, publisher: str, license: str, "archive-url": str, locator: str },
@@ -79,7 +79,7 @@ Usage: learn <command> [args] [--json]
   topic show <topic>
   topic split <topic> --stage <n> --title <t> --can-do <text> --stage-text <text> (2–3 times)
   topic merge <keep> <drop>
-  edge add <topic> <prereq> [--source <source> --locator <text>] [--encompass <0-1>]
+  edge add <topic> <prereq> [--source <source> --locator <text> --quote <verbatim text>] [--encompass <0-1>]
   edge remove <topic> <prereq>
   source add --title <t> --url <url> --tier A|B|C [--authors <a>] [--publisher <p>]
              [--license <l>] [--archive-url <url>] [--locator <text>]

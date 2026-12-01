@@ -54,7 +54,7 @@ learn source add --title "<title>" --url <url> --tier A|B|C [--authors "<authors
 
 If you can fetch web pages, look up an archive snapshot via `https://archive.org/wayback/available?url=<url>` and pass it as `--archive-url` when one exists.
 
-**No web search available:** map from your own knowledge, add no sources, leave every edge inferred, and tell the learner in one line: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." In that later session, run this step for the goal's subjects and re-add edges with `--source/--locator`.
+**No web search available:** map from your own knowledge, add no sources, leave every edge inferred, and tell the learner in one line: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." In that later session, run this step for the goal's subjects and re-add edges with `--source/--locator/--quote`.
 
 ### 4. Add topics (bottom up)
 
@@ -77,10 +77,10 @@ learn source link <topic> <source> --role defines|teaches|prereq_evidence|exerci
 Edges read "<topic> requires <prereq>". Add every edge with the evidence that supports it:
 
 ```
-learn edge add <topic> <prereq> --source <source> --locator "<section or page>"
+learn edge add <topic> <prereq> --source <source> --locator "<section or page>" --quote "<verbatim text from the source>"
 ```
 
-With no source saying so, add it without `--source/--locator`; the CLI marks it `inferred` for the check or teaching to confirm.
+With no source saying so, add it without `--source/--locator/--quote`; the CLI marks it `inferred` for the check or teaching to confirm.
 
 Add `--encompass <0-1>` (e.g. `0.5`–`1`) only when practising the topic genuinely exercises the prerequisite (adding unlike fractions exercises finding equivalent fractions: `1`; it does not exercise reading a word problem: leave it out). The CLI uses it for implicit review credit.
 
@@ -112,7 +112,7 @@ A topic is atomic when all five hold:
 
 ## Add a missing prerequisite (during teaching)
 
-When learn-teach finds a gap the map lacks: run steps 2–5 for that one topic (find → add → link a source → `edge add <topic> <new-prereq> --source ... --locator ...`), then regenerate the roadmap (below).
+When learn-teach finds a gap the map lacks: run steps 2–5 for that one topic (find → add → link a source → `edge add <topic> <new-prereq> --source ... --locator ... --quote ...`), then regenerate the roadmap (below).
 
 ## Finalize
 

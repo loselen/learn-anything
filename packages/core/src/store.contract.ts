@@ -187,7 +187,7 @@ export function storeContract(name: string, makeStore: () => Store): void {
       test("re-adding an existing edge replaces its evidence and weight", () => {
         store.addSource(source("s"));
         store.addEdge(edge("b", "a"));
-        const updated: Edge = { ...edge("b", "a"), evidence: { sourceId: "s", locator: "§2.1" }, encompass: 0.5 };
+        const updated: Edge = { ...edge("b", "a"), evidence: { sourceId: "s", locator: "§2.1", quote: "A verbatim prerequisite quote." }, encompass: 0.5 };
         store.addEdge(updated);
         expect(store.listAllEdges()).toEqual([updated]);
         store.addEdge(edge("b", "a"));
@@ -195,7 +195,7 @@ export function storeContract(name: string, makeStore: () => Store): void {
       });
       test("returned and stored edges are copies", () => {
         store.addSource(source("s"));
-        const input: Edge = { ...edge("b", "a"), evidence: { sourceId: "s", locator: "p. 1" } };
+        const input: Edge = { ...edge("b", "a"), evidence: { sourceId: "s", locator: "p. 1", quote: null } };
         store.addEdge(input);
         if (input.evidence) input.evidence.locator = "mutated";
         const [got] = store.listAllEdges();

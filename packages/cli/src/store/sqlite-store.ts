@@ -35,6 +35,7 @@ interface EdgeRow {
   prereq_id: string;
   source_id: string | null;
   locator: string | null;
+  quote: string | null;
   encompass: number;
 }
 interface GoalRow {
@@ -113,7 +114,7 @@ const toTopic = (r: TopicRow): Topic => ({
 const toEdge = (r: EdgeRow): Edge => ({
   topicId: r.topic_id,
   prereqId: r.prereq_id,
-  evidence: r.source_id === null ? null : { sourceId: r.source_id, locator: r.locator ?? "" },
+  evidence: r.source_id === null ? null : { sourceId: r.source_id, locator: r.locator ?? "", quote: r.quote },
   encompass: r.encompass,
 });
 const toGoal = (r: GoalRow): Goal => ({
@@ -290,11 +291,18 @@ export class SqliteStore implements Store {
       if (cycle !== null) throw new Error(`edge ${edge.topicId} → ${edge.prereqId} would create a cycle`);
       this.db
         .query(
-          `INSERT INTO edges (topic_id, prereq_id, source_id, locator, encompass) VALUES (?, ?, ?, ?, ?)
+          `INSERT INTO edges (topic_id, prereq_id, source_id, locator, quote, encompass) VALUES (?, ?, ?, ?, ?, ?)
            ON CONFLICT (topic_id, prereq_id) DO UPDATE SET
-             source_id = excluded.source_id, locator = excluded.locator, encompass = excluded.encompass`,
+             source_id = excluded.source_id, locator = excluded.locator, quote = excluded.quote, encompass = excluded.encompass`,
         )
-        .run(edge.topicId, edge.prereqId, edge.evidence?.sourceId ?? null, edge.evidence?.locator ?? null, edge.encompass);
+        .run(
+          edge.topicId,
+          edge.prereqId,
+          edge.evidence?.sourceId ?? null,
+          edge.evidence?.locator ?? null,
+          edge.evidence?.quote ?? null,
+          edge.encompass,
+        );
     });
   }
 

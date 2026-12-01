@@ -62,6 +62,18 @@ describe("topic show", () => {
     ]);
   });
 
+  test("sourced edges without a quote are marked unverified", () => {
+    const { store, sh } = fresh();
+    addTopics(sh, "a", "b", "c");
+    sh(`source add --title Book --url https://b.org --tier A`);
+    sh(`edge add c a --source book --locator "§1" --quote "Readers should already know a well."`);
+    store.addEdge({ topicId: "c", prereqId: "b", evidence: { sourceId: "book", locator: "§2", quote: null }, encompass: 0 });
+    expect(sh(`topic show c`).split("\n").filter((l) => l.startsWith("prereq"))).toEqual([
+      `prereq id=a state=unknown edge=book`,
+      `prereq id=b state=unknown edge=book unverified`,
+    ]);
+  });
+
   test("mastered topics show stability, retrievability and due date; at most 5 evidence rows", () => {
     const { sh } = fresh();
     addTopics(sh, "a");

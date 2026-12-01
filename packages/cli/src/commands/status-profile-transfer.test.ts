@@ -107,7 +107,7 @@ describe("export / import", () => {
     sh(`source add --title Book --url https://b.org --tier A --authors Someone --license "CC BY"`);
     sh(`source link t2 book --role teaches --locator p1`);
     sh(`source link dup book --role exercise`);
-    sh(`edge add t3 t1 --source book --locator "§1" --encompass 0.5`);
+    sh(`edge add t3 t1 --source book --locator "§1" --quote "Topic t3 assumes t1 is known." --encompass 0.5`);
     sh(`goal add --target t6 --text "do t6" --why w --depth use`);
     sh(`check start do-t6 --self low`);
     sh(`check infer do-t6 t2 --score full`);

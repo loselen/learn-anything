@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { frontier, goalSubgraph, newMastery, type Mastery, type Topic } from "@learn-anything/core";
 import { storeContract } from "@learn-anything/core/store.contract";
+import { Database } from "bun:sqlite";
 import { MIGRATIONS } from "./schema.ts";
 import { SqliteStore } from "./sqlite-store.ts";
 
@@ -56,6 +57,23 @@ describe("SqliteStore on disk", () => {
     expect(second.findTopicCandidates("can do a").map((t) => t.id)).toEqual(["a"]);
     second.close();
   });
+
+  test("edges from a v1 database keep their source and get no quote", () => {
+    const path = join(tempDir(), "learn.db");
+    const v1 = new Database(path);
+    v1.exec(MIGRATIONS[0] ?? "");
+    v1.exec("PRAGMA user_version = 1");
+    v1.exec(`INSERT INTO topics (id, title, can_do, subject, stages, created_at) VALUES
+      ('a', 'a', 'can do a', 'math', '[]', '${T0.toISOString()}'), ('b', 'b', 'can do b', 'math', '[]', '${T0.toISOString()}')`);
+    v1.exec(`INSERT INTO sources (id, title, authors, url, tier, accessed_at) VALUES ('s', 'S', '', 'u', 'A', '${T0.toISOString()}')`);
+    v1.exec("INSERT INTO edges (topic_id, prereq_id, source_id, locator) VALUES ('b', 'a', 's', '§1')");
+    v1.close();
+    const store = new SqliteStore(path);
+    expect(store.listAllEdges()).toEqual([
+      { topicId: "b", prereqId: "a", evidence: { sourceId: "s", locator: "§1", quote: null }, encompass: 0 },
+    ]);
+    store.close();
+  });
 });
 
 describe("SqliteStore schema", () => {
@@ -71,7 +89,7 @@ describe("SqliteStore schema", () => {
     expect(() => store.addEdge({ topicId: "a", prereqId: "missing", evidence: null, encompass: 0 })).toThrow();
     expect(() => store.upsertMastery(newMastery("missing"))).toThrow();
     expect(() =>
-      store.addEdge({ topicId: "a", prereqId: "a", evidence: { sourceId: "nope", locator: "x" }, encompass: 0 }),
+      store.addEdge({ topicId: "a", prereqId: "a", evidence: { sourceId: "nope", locator: "x", quote: null }, encompass: 0 }),
     ).toThrow();
   });
 
