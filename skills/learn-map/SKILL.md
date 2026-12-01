@@ -49,7 +49,7 @@ Reject a page with no named author or institution, a keyword-stuffed listicle, o
 Register each source you use (the output is `id=<source-id>`):
 
 ```
-learn source add --title "<title>" --url <url> --tier A|B|C [--authors "<authors>"] [--publisher "<institution>"] [--license "<license>"] [--archive-url <url>] [--locator "<section or page>"]
+learn source add --title "<title>" --url <url> --tier A|B|C --outline "<table of contents or unit order as extracted>" [--authors "<authors>"] [--publisher "<institution>"] [--license "<license>"] [--archive-url <url>] [--locator "<section or page>"]
 ```
 
 If you can fetch web pages, look up an archive snapshot via `https://archive.org/wayback/available?url=<url>` and pass it as `--archive-url` when one exists.

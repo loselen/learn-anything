@@ -134,6 +134,9 @@ export const MIGRATIONS: readonly string[] = [
   /* 2: verbatim quote on sourced edges; NULL on edges recorded before it was required */ `
   ALTER TABLE edges ADD COLUMN quote TEXT;
   `,
+  /* 3: outline on sources; NULL on sources recorded before it was required */ `
+  ALTER TABLE sources ADD COLUMN outline TEXT;
+  `,
 ];
 
 /** Applies every migration newer than the database's `user_version`, each in its own transaction. */

@@ -74,6 +74,19 @@ describe("SqliteStore on disk", () => {
     ]);
     store.close();
   });
+
+  test("sources from a v2 database get no outline", () => {
+    const path = join(tempDir(), "learn.db");
+    const v2 = new Database(path);
+    v2.exec(MIGRATIONS[0] ?? "");
+    v2.exec(MIGRATIONS[1] ?? "");
+    v2.exec("PRAGMA user_version = 2");
+    v2.exec(`INSERT INTO sources (id, title, authors, url, tier, accessed_at) VALUES ('s', 'S', '', 'u', 'A', '${T0.toISOString()}')`);
+    v2.close();
+    const store = new SqliteStore(path);
+    expect(store.getSource("s")?.outline).toBeNull();
+    store.close();
+  });
 });
 
 describe("SqliteStore schema", () => {

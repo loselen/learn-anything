@@ -104,6 +104,8 @@ export interface Source {
   locator: string | null;
   /** archive.org snapshot URL. */
   archiveUrl: string | null;
+  /** Table of contents or unit order as extracted; null on sources recorded before outlines were required. */
+  outline: string | null;
   accessedAt: Date;
 }
 
