@@ -120,15 +120,16 @@ The tutor teaches in the language the learner writes in, unless the profile over
 
 ### Phase 2 — Map (draft)
 
-- Retrieve 2–4 trustworthy sources and **extract** topics and order from them rather than inventing them.
+- **Research first:** fetch and read 2–4 trustworthy sources, write down each source's outline (table of contents or unit order, any "prerequisites:" line) and verbatim quotes, then build the chain from those notes. A short sketch from memory may only pick search terms, never serve as the draft map.
+- The **research brief** is a fixed template in the learn-map skill (inputs: can-do, subject, depth; source tiers and rejection rules; fetch and read, don't cite from memory; exact report format: per source URL, tier, authors/publisher, outline; per prerequisite claim a verbatim quote and locator). Where the harness supports subagents, a research subagent runs the brief and only reports; the main agent runs every `learn` command. Without subagents the main agent follows the same brief inline.
   - Tier A: standards and curricula (e.g. CS2023, Common Core, graded music syllabi, AP/IB), university syllabi / MIT OCW, peer-reviewed open textbooks.
   - Tier B: well-known reference texts (table of contents), LibreTexts.
   - Tier C: Wikipedia, blogs — confirmation only.
   - Reject pages with no named author or institution, keyword-stuffed listicles, templated pages.
 - Every `requires` edge points to its evidence (`edge add --source` requires `--quote`: at least 20 characters, not the source title or the locator; the CLI does not fetch the page); edges without evidence are marked `inferred` for the check or teaching to confirm.
 - Apply the atomic-topic rule (below). Dedupe each proposed topic with `learn topic find` (text search over can-do statements); the agent judges candidates: same → reuse, overlapping → link with an edge, new → create.
-- Search for sources only when a goal brings in a subject the map hasn't seen; reused areas skip the search.
-- **No web search available:** map from the model's own knowledge, mark every edge `inferred` with no sources, tell the learner the map isn't grounded yet; `status` lists the goal as `ungrounded` until a later session with web access grounds it.
+- Search for sources only when a goal brings in a subject the map hasn't seen; reused areas skip the search. Grounding an ungrounded goal runs the brief for that goal even when its subject is already in the map, links its topics to the sources, and re-adds supported edges with quotes.
+- **No web search available:** only when no search or fetch tool exists; a failed search is no excuse. Map from the model's own knowledge, mark every edge `inferred` with no sources, tell the learner the map isn't grounded yet; `status` lists the goal as `ungrounded` until a later session with web access grounds it.
 
 #### Atomic topic rule
 
@@ -172,7 +173,7 @@ One step = **one stage of one topic**: one explanation + one activity.
   - **Look back** ("Can you check the result? Can you use this method for another problem?") is the mastery / transfer task.
 - **Confirm in passing:** inferred-known prerequisites of the step get one quick question each, recorded as `confirm` evidence (see §3).
 - **Grading:** full / partial / misconception / not sure. Evidence is written immediately, so a session can stop at any moment.
-- **Failing the same stage twice:** diagnose. Prerequisite gap → go back to that prerequisite (add it to the graph with source evidence if missing), then return. Stage itself → split it. Never just repeat the same explanation.
+- **Failing the same stage twice:** diagnose. Prerequisite gap → go back to that prerequisite (add it to the graph with source evidence if missing, using the research brief scoped to that one topic and its one edge), then return. Stage itself → split it. Never just repeat the same explanation.
 
 ---
 
