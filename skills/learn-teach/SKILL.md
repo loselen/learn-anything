@@ -105,7 +105,7 @@ Read the output:
 Never repeat the same explanation. Compare the two failed answers and name one cause:
 
 1. **A listed prerequisite** (most suspect: `edge=inferred` or `state` not `mastered`): ask a first-step prompt on it. If missed, record it (`learn evidence add <prereq> --score … --kind stage --source lesson --goal <goal>`) and teach it next; the CLI routes back to this topic once it's solid.
-2. **A prerequisite the map lacks**: load learn-map and follow "Add a missing prerequisite" (with source evidence), then teach it.
+2. **A prerequisite the map lacks**: load learn-map and follow "Add a missing prerequisite" (the research brief scoped to that one topic), then teach it.
 3. **The stage itself** (no prerequisite explains it): split the stage into its own topic with finer stages, then teach that:
 
    ```
