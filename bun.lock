@@ -11,14 +11,14 @@
     },
     "packages/cli": {
       "name": "@learn-anything/cli",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "dependencies": {
         "@learn-anything/core": "workspace:*",
       },
     },
     "packages/core": {
       "name": "@learn-anything/core",
-      "version": "0.1.1",
+      "version": "0.1.2",
     },
   },
   "packages": {
