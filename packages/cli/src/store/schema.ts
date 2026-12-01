@@ -137,6 +137,9 @@ export const MIGRATIONS: readonly string[] = [
   /* 3: outline on sources; NULL on sources recorded before it was required */ `
   ALTER TABLE sources ADD COLUMN outline TEXT;
   `,
+  /* 4: plain text of the fetched page on sources; NULL on sources recorded before pages were saved */ `
+  ALTER TABLE sources ADD COLUMN page_text TEXT;
+  `,
 ];
 
 /** Applies every migration newer than the database's `user_version`, each in its own transaction. */

@@ -45,7 +45,7 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 - **topics** — atomic topics, each with a can-do statement and 2–3 internal **stages** (knowledge points of increasing difficulty). Stages are stored on the topic, not as graph nodes.
 - **requires** edges — prerequisite relations forming a DAG. Each edge carries an evidence pointer (source + section + verbatim quote) or is marked `inferred`. Sourced edges recorded before quotes were required have no quote and show as `unverified` in `topic show`.
 - **goals** — target, why, depth (Bloom level), and the set of topics the goal pulls in. Many goals share topics; this shared per-learner graph is the "map".
-- **sources** — title, authors/institution, URL, license, tier, section/page locator, archive.org snapshot, access date, outline (table of contents or unit order as extracted). `source add` requires `--outline`; sources recorded before outlines were required have none.
+- **sources** — title, authors/institution, URL, license, tier, section/page locator, archive.org snapshot, access date, outline (table of contents or unit order as extracted), page text (the page as fetched, in plain text). `source add` requires `--outline`; sources recorded before outlines were required have none. Sources recorded before pages were saved have no page text; `source add` again with the same URL saves it.
 - **topic ↔ source links** — with a role (defines / teaches / prereq evidence / exercise).
 - **mastery** — per-topic state and review parameters (see §3).
 - **evidence** — append-only log of every graded attempt.
@@ -54,9 +54,13 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 
 ### CLI commands
 
-`status`, `goal add|list|show`, `topic add|find|show|split|merge`, `edge add|remove`, `source add|link`, `evidence add`, `next <goal>`, `due`, `roadmap <goal>`, `check start|next|infer|end`, `profile set|show`, `export|import`. Run `learn --help` for exact syntax.
+`status`, `goal add|list|show`, `topic add|find|show|split|merge`, `edge add|remove`, `source add|read|link`, `evidence add`, `next <goal>`, `due`, `roadmap <goal>`, `check start|next|infer|end`, `profile set|show`, `export|import`. Run `learn --help` for exact syntax.
 
 - A check spans several turns, so its progress (probes, stop reason) is persisted between CLI calls.
+- `source add` fetches the URL, turns the HTML into plain text (one line per block; scripts, styles and other hidden content dropped; entities decoded) and saves that text on the source. Fetch limits: 15 s timeout, 5 MB, redirects followed, `User-Agent: learn-anything/<version>` and nothing about the user or machine. A page it cannot read is refused with a message to pick another source, and there is no flag to skip the fetch: HTTP errors (403, Cloudflare blocks), timeouts, network errors and unresolvable hosts, content that is neither HTML nor plain text (PDFs), and pages with under 100 characters of text (pages that need JavaScript).
+- `source add` with a URL already saved updates that source in place: same id, fresh page text, every other field replaced, new access date; its links and edges stay attached.
+- `source read <source>` prints a saved source's page text; `source read <url>` fetches the page under the same limits and prints its text without saving anything.
+- Commands run asynchronously because fetching does; the fetcher is passed into each command, so tests use a fake and never reach the network.
 - When a re-check is needed, `next` lists up to 5 due topics to re-check (deepest first, so implicit credit covers the most prerequisites) and the stop-after-misses rule.
 
 - Output is compact plain text by default (one line per item) to keep context small; `--json` for scripts, tests and the future app.
@@ -67,7 +71,7 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 ### Path to the app
 
 - Backend stack not decided yet. Storage sits behind a thin interface so Postgres, Convex or another option can be plugged in.
-- In the app the database lives on the server and the account replaces the file path. `export` / `import` carries a local map into the app.
+- In the app the database lives on the server and the account replaces the file path. `export` / `import` carries a local map into the app, saved page text included; exports from before page text import with none.
 
 ---
 
@@ -126,7 +130,7 @@ The tutor teaches in the language the learner writes in, unless the profile over
   - Tier B: well-known reference texts (table of contents), LibreTexts.
   - Tier C: Wikipedia, blogs — confirmation only.
   - Reject pages with no named author or institution, keyword-stuffed listicles, templated pages.
-- Every `requires` edge points to its evidence (`edge add --source` requires `--quote`: at least 20 characters, not the source title or the locator; the CLI does not fetch the page); edges without evidence are marked `inferred` for the check or teaching to confirm.
+- Every `requires` edge points to its evidence (`edge add --source` requires `--quote`: at least 20 characters, not the source title or the locator); edges without evidence are marked `inferred` for the check or teaching to confirm.
 - Apply the atomic-topic rule (below). Dedupe each proposed topic with `learn topic find` (text search over can-do statements); the agent judges candidates: same → reuse, overlapping → link with an edge, new → create.
 - Search for sources only when a goal brings in a subject the map hasn't seen; reused areas skip the search. Grounding an ungrounded goal runs the brief for that goal even when its subject is already in the map, links its topics to the sources, and re-adds supported edges with quotes.
 - **No web search available:** only when no search or fetch tool exists; a failed search is no excuse. Map from the model's own knowledge, mark every edge `inferred` with no sources, tell the learner the map isn't grounded yet; `status` lists the goal as `ungrounded` until a later session with web access grounds it.

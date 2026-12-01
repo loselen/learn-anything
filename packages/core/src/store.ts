@@ -49,6 +49,8 @@ export interface Store {
   touchGoal(id: GoalId, at: Date): void;
 
   addSource(source: Source): void;
+  /** Replaces every field of the source with `source.id`. Throws if there is none. */
+  updateSource(source: Source): void;
   getSource(id: SourceId): Source | null;
   /** Ordered by id. */
   listSources(): Source[];
@@ -219,6 +221,11 @@ export class MemoryStore implements Store {
 
   addSource(source: Source): void {
     if (this.data.sources.has(source.id)) throw new Error(`source ${source.id} already exists`);
+    this.data.sources.set(source.id, copy(source));
+  }
+
+  updateSource(source: Source): void {
+    if (!this.data.sources.has(source.id)) throw new Error(`source ${source.id} not found`);
     this.data.sources.set(source.id, copy(source));
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { COMMAND_NAMES, USAGE, execute, parse } from "./cli.ts";
-import { addTopics, fresh } from "./commands/test-helpers.ts";
+import { addTopics, fakeFetch, fresh } from "./commands/test-helpers.ts";
 
 describe("argument parsing", () => {
   test("help and version need no store", () => {
@@ -17,13 +17,13 @@ describe("argument parsing", () => {
     for (const name of COMMAND_NAMES) expect(USAGE).toContain(`  ${name}`);
   });
 
-  test("--json anywhere selects JSON output", () => {
+  test("--json anywhere selects JSON output", async () => {
     const { store, sh } = fresh();
-    addTopics(sh, "a");
-    const result = execute(store, ["topic", "show", "a", "--json"], new Date());
+    await addTopics(sh, "a");
+    const result = await execute(store, ["topic", "show", "a", "--json"], new Date(), fakeFetch());
     expect(result.json).toBe(true);
     expect(result.output.json).toMatchObject({ id: "a", state: "unknown" });
-    expect(execute(store, ["--json", "topic", "show", "a"], new Date()).json).toBe(true);
+    expect((await execute(store, ["--json", "topic", "show", "a"], new Date(), fakeFetch())).json).toBe(true);
   });
 
   test("unknown commands and options are clear errors", () => {
