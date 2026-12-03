@@ -29,11 +29,13 @@ Register each source in the report (the output is `id=<source-id>`).
 
 Never `source add` a URL you haven't fetched and read in this session; a source you know well is no exception.
 
+**Find every source with a web search run in this session**, then read it with `learn source read`. Never use a URL recalled from memory, even if you fetch it.
+
 ```
 learn source add --title "<title>" --url <url> --tier A|B|C --outline "<table of contents or unit order as extracted>" [--authors "<authors>"] [--publisher "<institution>"] [--license "<license>"] [--archive-url <url>] [--locator "<section or page>"]
 ```
 
-**No network:** only when `learn source read` cannot reach the network. A failed search is no excuse: search again with other terms. With no search tool, run the brief on URLs you know; they are still read and quoted. Without network, map from your own knowledge, add no sources, leave every edge inferred, and tell the learner in one line: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." `learn status` lists the goal as `ungrounded` until "Ground an ungrounded goal" (below) runs in a later session.
+**No network:** only when `learn source read` cannot reach the network. A failed search is no excuse: search again with other terms. With no search tool, treat it as no network: never fall back on URLs you know. Without network, map from your own knowledge, add no sources, leave every edge inferred, and tell the learner in one line: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." `learn status` lists the goal as `ungrounded` until "Ground an ungrounded goal" (below) runs in a later session.
 
 ### 3. Build the chain from the notes
 
@@ -95,7 +97,7 @@ Hand the printed goal id back to the orchestrator for the check.
 
 Inputs: the can-do sentence, the subject, the depth.
 
-1. Search, then **read** 2–4 trustworthy sources with `learn source read <url>`. Copy outlines and quotes only from its output, not from another fetch tool, whose text may differ. Don't cite from memory: report only what you read.
+1. Web-search in this session, then **read** 2–4 trustworthy sources from the results with `learn source read <url>`. Never use a URL recalled from memory, even if you fetch it. Copy outlines and quotes only from its output, not from another fetch tool, whose text may differ. Don't cite from memory: report only what you read.
    PDF sources are accepted; take page numbers for the locator from the `[page N]` lines in the text.
 2. From each page's text, extract the topics and their order (a curriculum's sequence, a syllabus's week order, a textbook's table of contents, any "prerequisites:" or "before this you should know" line).
 
