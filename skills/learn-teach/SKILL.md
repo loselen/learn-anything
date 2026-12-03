@@ -61,7 +61,7 @@ If the stage is `transfer`, the activity is the Pólya look-back task (learn-act
 
 Size it from the evidence (`learn topic show <topic>` lists recent evidence):
 
-- **First stage, no evidence**: lead with a worked example, then the idea in a few sentences.
+- **First stage, no evidence**: give an instructional explanation, like a good textbook. Use each of these where it aids understanding: why it matters (the problem it solves), a link to what the learner already knows, the core idea and its intuition, a worked example, an analogy, a common misconception, the reasoning between steps spelled out (leave no gap for the learner to infer), and a short summary. Make every sentence help understanding; no filler.
 - **Later stage**: fade to a short reminder or hint toward the new twist.
 - **Strong evidence** (previous stage `full` with `hints=0`, or the learner breezed through the confirm questions): skip to the activity.
 
@@ -121,6 +121,6 @@ After 2 or 3, regenerate the roadmap (`learn roadmap <goal> --save --reason "<wh
 After recording, write one reply that:
 
 1. reacts to the answer like a teacher would (what they got right, or what to fix), in a sentence or two;
-2. runs `learn next <goal>` and moves straight into that next step: its short explanation, ending with its activity question.
+2. runs `learn next <goal>` and moves straight into that next step: its explanation (sized as in 4b), ending with its activity question.
 
 Never stop to ask whether to continue. Stop only when the learner says stop, the goal is complete, or they change the subject. Everything is already saved, so a closed session loses nothing.
