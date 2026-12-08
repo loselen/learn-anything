@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "test": "bun test",
-    "build": "cargo build --release && cp target/release/learn dist/learn",
+    "build": "cargo build --release && mkdir -p dist && cp target/release/learn dist/learn",
     "release:build": "bun scripts/build-release.ts"
   },
   "devDependencies": {
