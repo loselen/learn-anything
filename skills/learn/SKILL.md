@@ -21,15 +21,15 @@ The phase skills are separate skills in this skill set: **learn-clarify**, **lea
    - optional `ungrounded=<goal ids>`: goals with no edge whose quote is found in its source's saved page text
    - `due=<n>`, optional `recheck=yes`, optional `language=<code>`
 3. **Language**: teach in the language the learner writes in. If `status` shows `language=<code>`, use that instead. If the learner asks for a fixed language, run `learn profile set --language <code>`.
-4. **Ungrounded goals**: if `status` shows `ungrounded=<goal ids>` and you have network access, ground those goals first: load **learn-map** and follow its "Ground an ungrounded goal" section for each goal.
+4. **Ungrounded goals**: if `status` shows `ungrounded=<goal ids>` and you have network access, ground those goals first: load **learn-map** and follow "Ground an ungrounded goal" in `workflows.md` for each goal.
 
 ## 2. Route the request
 
 | Request | Route |
 |---|---|
 | Matches an existing goal or one of its topics | **teach** that goal |
-| A new goal overlapping topics already in the map | **clarify → map → check → map finalize → teach** (map reuses topics; check skips topics with evidence) |
-| Completely new | **clarify → map → check → map finalize → teach** |
+| A new goal overlapping topics already in the map | **clarify → check → map → teach** (check checks existing topics and probes the gap; map reuses topics and skips mastered prereqs) |
+| Completely new | **clarify → check → map → teach** |
 | "Continue" / "let's go on" with nothing named | **teach** the most recent goal (first `goal` line); mention in passing which goal you're picking up, so the learner can switch |
 | Progress question | answer from `status`; for detail run `learn goal show <goal>` or `learn roadmap <goal>` |
 
@@ -41,11 +41,10 @@ To tell existing from new, compare the request with the `goal` lines (`learn goa
 
 Load each phase skill in order and follow it, passing its output to the next:
 
-1. **learn-clarify** → the can-do sentence, why, depth.
-2. **learn-map** (draft) → topics, edges, sources, and a goal id.
-3. **learn-check** + **learn-activity** (MUST load both) with the goal id → boundary of what the learner knows. It may skip itself (≤ 3 topics, learner declines, first probe missed); either way continue.
-4. **learn-map** (finalize) → saved roadmap, shown to the learner.
-5. **learn-teach** + **learn-activity** (MUST load both) with the goal id → teaching, step after step.
+1. **learn-clarify** → the can-do sentence, why, depth ("to").
+2. **learn-check** + **learn-activity** (MUST load both) → existing topics from `learn topic find` and 1–3 quick probes to establish what the learner already knows ("from"). It may skip probes if the learner declines or is completely new; either way continue.
+3. **learn-map** → single-pass map ("from → to"): sources (`learn source read <url> --save`), topics, edges, goal, initial mastery/evidence, and saved roadmap via `learn map apply`, shown to the learner.
+4. **learn-teach** + **learn-activity** (MUST load both) with the goal id → teaching, step after step.
 
 Move from one phase to the next without asking permission. The learner never has to say "continue" to keep going.
 

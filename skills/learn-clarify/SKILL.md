@@ -5,7 +5,7 @@ description: Clarify phase of the learn-anything tutor. Turns a learner's new le
 
 # learn-clarify
 
-Turn the learner's request into a **goal sentence** with at most **4 questions**, then load learn-map and carry on in the same reply, without waiting for the learner. Write nothing to the database; the goal row needs a target topic, which learn-map creates.
+Turn the learner's request into a **goal sentence** with at most **4 questions**, then hand off to **learn-check** (with **learn-activity**) and carry on in the same reply, without waiting for the learner. Write nothing to the database; **learn-map** creates the goal row after **learn-check** establishes the starting point.
 
 ## Done when
 
@@ -26,7 +26,7 @@ plus a depth (`gist`, `use`, or `master`). Stop asking the moment you can fill i
    - depth → `use` ("use it")
    - why → their opening request in their own words
    - target → the most common real task for that subject at that depth
-4. Hand off to learn-map with: the filled sentence (the `can-do`), `why`, and `depth`. Also pass along anything said about their level or a deadline (keep a deadline only if they raised it).
+4. Hand off to **learn-check** (+ **learn-activity**) with: the filled sentence (the `can-do`), `why`, and `depth` ("to"). Also pass along anything said about their level or a deadline (keep a deadline only if they raised it).
 
 ## Question format
 
@@ -45,38 +45,12 @@ Learning style, self-rated experience, time budget, preferred activity type. The
 
 ## Worked example
 
-Opening: "I want to learn statistics."
+Opening: "I want to learn statistics." (No fields answered.)
 
-Fields answered: none. Question 1 (why):
+- **Why:** "What's pulling you toward statistics? 1. Reading studies or news claims without being fooled / 2. Analysing data at work (surveys, A/B tests, reports) / 3. A course or exam I'm taking / 4. Something else (type it)" → *"2, we run A/B tests on our site."*
+- **Target:** "Which of these would you most like to be able to do yourself? 1. Decide whether an A/B test result is real or noise / 2. Work out how many visitors a test needs before running it / 3. Explain a test result to your team with a confidence interval / 4. Something else (type it)" → *"1."*
+- **Depth:** "How far do you want to take it? 1. Run the significance check on our own tests (use it) / 2. Follow what the data team says (gist) / 3. Review and design the team's testing method (master) / 4. Something else (type it)" → *"1."*
 
-> What's pulling you toward statistics?
-> 1. Reading studies or news claims without being fooled
-> 2. Analysing data at work (surveys, A/B tests, reports)
-> 3. A course or exam I'm taking
-> 4. Something else (type it)
-
-Learner: "2, we run A/B tests on our site."
-
-Question 2 (target), built on that answer:
-
-> Which of these would you most like to be able to do yourself?
-> 1. Decide whether an A/B test result is real or noise
-> 2. Work out how many visitors a test needs before running it
-> 3. Explain a test result to your team with a confidence interval
-> 4. Something else (type it)
-
-Learner: "1."
-
-Question 3 (depth):
-
-> How far do you want to take it?
-> 1. Run the significance check on our own tests (use it)
-> 2. Follow what the data team says (gist)
-> 3. Review and design the team's testing method (master)
-> 4. Something else (type it)
-
-Learner: "1."
-
-Result, 3 questions: *wants to be able to **decide whether an A/B test result is statistically significant** in order to **judge their site's experiments***, depth `use`.
+Result (3 questions): *wants to be able to **decide whether an A/B test result is statistically significant** in order to **judge their site's experiments***, depth `use`.
 
 Bad options for the same goal: "Descriptive / inferential / Bayesian", "Beginner / intermediate / advanced". They ask the learner to know the map before the map exists.

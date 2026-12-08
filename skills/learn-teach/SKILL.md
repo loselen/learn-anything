@@ -105,14 +105,14 @@ Read the output:
 Never repeat the same explanation. Compare the two failed answers and name one cause:
 
 1. **A listed prerequisite** (most suspect: `edge=inferred` or `state` not `mastered`): ask a first-step prompt on it. If missed, record it (`learn evidence add <prereq> --score … --kind stage --source lesson --goal <goal>`) and teach it next; the CLI routes back to this topic once it's solid.
-2. **A prerequisite the map lacks**: load learn-map and follow "Add a missing prerequisite" (the research brief scoped to that one topic), then teach it.
+2. **A prerequisite the map lacks**: load learn-map and follow "Add a missing prerequisite (during teaching)" in `workflows.md`, then teach it.
 3. **The stage itself** (no prerequisite explains it): split the stage into its own topic with finer stages, then teach that:
 
    ```
    learn topic split <topic> --stage <n> --title "<t>" --can-do "<text>" --stage-text "<easier part>" --stage-text "<harder part>"
    ```
 
-   The CLI prints the new topic's `id=` and makes it a prerequisite of `<topic>`. Give it a source link and any prerequisite edges it needs (learn-map, steps 4–5).
+   The CLI prints the new topic's `id=` and makes it a prerequisite of `<topic>`. Give it a source link and any prerequisite edges it needs (`learn source link`, `learn edge add`).
 
 After 2 or 3, regenerate the roadmap (`learn roadmap <goal> --save --reason "<what changed>"`) and tell the learner in one line why the path changed.
 
