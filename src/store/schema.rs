@@ -128,6 +128,8 @@ pub const MIGRATIONS: &[&str] = &[
     "ALTER TABLE sources ADD COLUMN outline TEXT;",
     // 4: plain text of the fetched page on sources
     "ALTER TABLE sources ADD COLUMN page_text TEXT;",
+    // 5: cached quote verification on edges to avoid re-normalizing page_text on status
+    "ALTER TABLE edges ADD COLUMN quote_verified INTEGER;",
 ];
 
 /// Applies every migration newer than the database's `user_version`, each in its own transaction.

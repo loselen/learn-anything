@@ -36,7 +36,8 @@ pub struct NextStep {
     pub stage: usize,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DueItem {
     pub topic_id: TopicId,
     pub retrievability: f64,

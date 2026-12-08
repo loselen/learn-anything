@@ -9,7 +9,8 @@ pub fn build_roadmap(subgraph: &Subgraph) -> Vec<TopicId> {
     topo_order(subgraph)
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RoadmapMove {
     pub topic_id: TopicId,
     /// Index in the previous roadmap.
@@ -18,7 +19,8 @@ pub struct RoadmapMove {
     pub to: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RoadmapDiff {
     pub added: Vec<TopicId>,
     pub removed: Vec<TopicId>,

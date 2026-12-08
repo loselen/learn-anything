@@ -272,15 +272,39 @@ impl SqliteStore {
     where
         F: FnOnce(&Self) -> Result<T, StoreError>,
     {
-        self.conn.execute_batch("BEGIN IMMEDIATE;")?;
-        match f(self) {
-            Ok(val) => {
-                self.conn.execute_batch("COMMIT;")?;
-                Ok(val)
+        self.transaction_with(f)
+    }
+
+    pub fn transaction_with<T, E, F>(&self, f: F) -> Result<T, E>
+    where
+        E: From<rusqlite::Error>,
+        F: FnOnce(&Self) -> Result<T, E>,
+    {
+        if self.conn.is_autocommit() {
+            self.conn.execute_batch("BEGIN IMMEDIATE;")?;
+            match f(self) {
+                Ok(val) => {
+                    self.conn.execute_batch("COMMIT;")?;
+                    Ok(val)
+                }
+                Err(e) => {
+                    let _ = self.conn.execute_batch("ROLLBACK;");
+                    Err(e)
+                }
             }
-            Err(e) => {
-                let _ = self.conn.execute_batch("ROLLBACK;");
-                Err(e)
+        } else {
+            self.conn.execute_batch("SAVEPOINT sp_nested;")?;
+            match f(self) {
+                Ok(val) => {
+                    self.conn.execute_batch("RELEASE SAVEPOINT sp_nested;")?;
+                    Ok(val)
+                }
+                Err(e) => {
+                    let _ = self
+                        .conn
+                        .execute_batch("ROLLBACK TO SAVEPOINT sp_nested; RELEASE SAVEPOINT sp_nested;");
+                    Err(e)
+                }
             }
         }
     }
@@ -365,9 +389,9 @@ impl SqliteStore {
                 });
             }
             s.conn.execute(
-                "INSERT INTO edges (topic_id, prereq_id, source_id, locator, quote, encompass) VALUES (?, ?, ?, ?, ?, ?)
+                "INSERT INTO edges (topic_id, prereq_id, source_id, locator, quote, encompass, quote_verified) VALUES (?, ?, ?, ?, ?, ?, NULL)
                  ON CONFLICT (topic_id, prereq_id) DO UPDATE SET
-                   source_id = excluded.source_id, locator = excluded.locator, quote = excluded.quote, encompass = excluded.encompass",
+                   source_id = excluded.source_id, locator = excluded.locator, quote = excluded.quote, encompass = excluded.encompass, quote_verified = NULL",
                 params![
                     edge.topic_id,
                     edge.prereq_id,
@@ -503,6 +527,10 @@ impl SqliteStore {
         if changes == 0 {
             return Err(StoreError::SourceNotFound(source.id.clone()));
         }
+        self.conn.execute(
+            "UPDATE edges SET quote_verified = NULL WHERE source_id = ?",
+            params![source.id],
+        )?;
         Ok(())
     }
 
@@ -510,6 +538,48 @@ impl SqliteStore {
         let sql = format!("SELECT {SOURCE_COLUMNS} FROM sources WHERE id = ?");
         let stmt = self.conn.prepare(&sql)?;
         collect_one(stmt, params![id], row_to_source)
+    }
+
+    pub fn get_source_by_url(&self, url: &str) -> Result<Option<Source>, StoreError> {
+        let sql = format!("SELECT {SOURCE_COLUMNS} FROM sources WHERE url = ? LIMIT 1");
+        let stmt = self.conn.prepare(&sql)?;
+        collect_one(stmt, params![url], row_to_source)
+    }
+
+    pub fn get_source_page_text(&self, id: &str) -> Result<Option<String>, StoreError> {
+        let text: Option<Option<String>> = self
+            .conn
+            .query_row("SELECT page_text FROM sources WHERE id = ?", params![id], |row| row.get(0))
+            .optional()?;
+        Ok(text.flatten())
+    }
+
+    pub fn list_edge_quote_verified(&self) -> Result<HashMap<(TopicId, TopicId), bool>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT topic_id, prereq_id, quote_verified FROM edges WHERE quote_verified IS NOT NULL",
+        )?;
+        let mut rows = stmt.query([])?;
+        let mut out = HashMap::new();
+        while let Some(row) = rows.next()? {
+            let topic_id: String = row.get(0)?;
+            let prereq_id: String = row.get(1)?;
+            let verified: i64 = row.get(2)?;
+            out.insert((topic_id, prereq_id), verified != 0);
+        }
+        Ok(out)
+    }
+
+    pub fn set_edge_quote_verified(
+        &self,
+        topic_id: &str,
+        prereq_id: &str,
+        verified: bool,
+    ) -> Result<(), StoreError> {
+        self.conn.execute(
+            "UPDATE edges SET quote_verified = ? WHERE topic_id = ? AND prereq_id = ?",
+            params![i64::from(verified), topic_id, prereq_id],
+        )?;
+        Ok(())
     }
 
     pub fn list_sources(&self) -> Result<Vec<Source>, StoreError> {
@@ -857,5 +927,49 @@ mod tests {
         assert_eq!(store.last_evidence_at().unwrap(), None);
         store.add_topic(&topic("b", "B", "B")).unwrap();
         assert!(store.get_topic("b").unwrap().is_some());
+    }
+
+    #[test]
+    fn quote_verified_cache_is_invalidated_on_source_update() {
+        let store = SqliteStore::open_in_memory().unwrap();
+        store.add_topic(&topic("a", "A", "A")).unwrap();
+        store.add_topic(&topic("b", "B", "B")).unwrap();
+        let mut src = Source {
+            id: "s1".into(),
+            title: "Book".into(),
+            authors: "Auth".into(),
+            url: "https://example.com/book".into(),
+            license: None,
+            tier: SourceTier::A,
+            locator: None,
+            archive_url: None,
+            outline: Some("ch1".into()),
+            page_text: Some("A requires B before continuing.".into()),
+            accessed_at: now(),
+        };
+        store.add_source(&src).unwrap();
+        store
+            .add_edge(&Edge {
+                topic_id: "b".into(),
+                prereq_id: "a".into(),
+                evidence: Some(EdgeEvidence {
+                    source_id: "s1".into(),
+                    locator: "ch1".into(),
+                    quote: Some("A requires B before continuing.".into()),
+                }),
+                encompass: 0.0,
+            })
+            .unwrap();
+
+        assert!(store.list_edge_quote_verified().unwrap().is_empty());
+        store.set_edge_quote_verified("b", "a", true).unwrap();
+        assert_eq!(
+            store.list_edge_quote_verified().unwrap().get(&("b".into(), "a".into())),
+            Some(&true)
+        );
+
+        src.page_text = Some("Completely different text".into());
+        store.update_source(&src).unwrap();
+        assert!(store.list_edge_quote_verified().unwrap().is_empty());
     }
 }
