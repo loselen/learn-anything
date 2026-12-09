@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "learn-anything",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "./",
       "description": "Agent skills that turn an AI agent into a personal tutor that teaches any topic step by step."
     }
