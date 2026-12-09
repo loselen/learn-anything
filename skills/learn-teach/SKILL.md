@@ -5,7 +5,7 @@ description: Teach phase of the learn-anything tutor. Teaches a goal step after 
 
 # learn-teach
 
-One **step** = one stage of one topic: one explanation + one activity. Teach steps back to back: after grading an answer, record it, give feedback, and go straight into the next step in the same reply. The CLI decides what comes next and owns all mastery and scheduling; never work those out yourself.
+One **step** = one stage of one topic: one atomic explanation + one single-part activity. At most one question or activity per reply. Teach steps back to back: after grading an answer, record it, give feedback, and go straight into the next step in the same reply. The CLI decides what comes next and owns all mastery and scheduling; never work those out yourself.
 
 Input: a goal id. Speak the learner's language (the orchestrator tells you which).
 
@@ -27,7 +27,7 @@ Output lines, in order (any may be absent):
 | `goal complete id=…` | every topic mastered | tell the learner; done |
 | `next topic=… title=… stage=<n/m or transfer>` | the step to teach | section 4 |
 | `can_do=…`, `stage_text=…` | what the step teaches | |
-| `confirm id=… title=… state=inferred-known` | a prerequisite assumed known | confirm in passing (4c) |
+| `confirm id=… title=… state=inferred-known` | a prerequisite assumed known | confirm first, in its own turn (4c) |
 | `source id=… role=… title=… url=… locator=…` | where it's taught | cite it (4b) |
 
 The stage label (`n/m`, `transfer`) is for you; never show it to the learner.
@@ -67,23 +67,23 @@ Size it from the evidence (`learn topic show <topic>` lists recent evidence):
 
 Rules:
 
-- One idea per reply; at most ~6 minutes of reading.
+- One atomic idea or variant per reply; at most ~6 minutes of reading.
 - Summarise the `source` in your own words; short quotes only with attribution; never copy source text.
 - Mention the source as further reading (title, link, locator) in a natural sentence. With no `source` line, say this topic isn't grounded in a source yet.
 
-### 4c. Confirm prerequisites in passing
+### 4c. Confirm prerequisites
 
-For each `confirm` line, slip one quick question about that prerequisite into the explanation (e.g. "First, what's 1/3 as twelfths?"). Record every answer:
+If `learn next` returns `confirm` lines, ask one quick question about the first unconfirmed prerequisite in its own reply before giving the stage's explanation and activity (at most one question or activity per reply). Record every answer:
 
 ```
 learn evidence add <prereq> --score full|partial|misconception|unsure --kind confirm --source lesson --hints <n> --note "<one line: what happened>" --goal <goal>
 ```
 
-`full` marks it mastered; `partial` leaves it as it is. If it reveals a gap (`misconception` or `unsure`), run `learn next <goal>` and teach what it returns.
+`full` marks it mastered; `partial` leaves it as it is. If it reveals a gap (`misconception` or `unsure`), run `learn next <goal>` and teach what it returns. Once all `confirm` prerequisites are checked without revealing a gap, move to the stage's explanation (4b) and activity (4d).
 
 ### 4d. Activity
 
-Design, run, and grade one activity for this stage (`stage_text`, `can_do`) by following learn-activity. End the reply with the problem. Count hints given.
+Design, run, and grade one single-part activity for this stage (`stage_text`, `can_do`) by following learn-activity (no multi-part a/b/c or bundled activities). End the reply with the problem. Count hints given.
 
 ## 5. Record immediately
 
@@ -121,6 +121,6 @@ After 2 or 3, regenerate the roadmap (`learn roadmap <goal> --save --reason "<wh
 After recording, write one reply that:
 
 1. reacts to the answer like a teacher would (what they got right, or what to fix), in a sentence or two;
-2. runs `learn next <goal>` and moves straight into that next step: its explanation (sized as in 4b), ending with its activity question.
+2. runs `learn next <goal>` and moves straight into that next step: if `confirm` lines are returned, ask the first `confirm` question in its own reply (4c); otherwise give its explanation (sized as in 4b), ending with its single-part activity question.
 
 Never stop to ask whether to continue. Stop only when the learner says stop, the goal is complete, or they change the subject. Everything is already saved, so a closed session loses nothing.

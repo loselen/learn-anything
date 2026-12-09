@@ -5,7 +5,7 @@ description: Activity design for the learn-anything tutor. Designs, hints and gr
 
 # learn-activity
 
-Design one **activity** for one topic stage, run it with the Pólya **hint ladder**, and grade it. The caller (learn-teach or learn-check) records the grade with the CLI; this skill writes nothing to the database.
+Design one single-part **activity** for one topic stage, run it with the Pólya **hint ladder**, and grade it. The caller (learn-teach or learn-check) records the grade with the CLI; this skill writes nothing to the database.
 
 ## Inputs
 
@@ -25,7 +25,7 @@ The activity is a **plain problem** in the subject's own form:
 
 Rules:
 
-- Test exactly the stage text: one problem, one way to fail. Use the learner's context from their goal (`learn goal show <goal>` → `why`) for the setting when it fits.
+- Test exactly the stage text: one single-part problem, one way to fail (no multi-part a/b/c or bundled activities). Use the learner's context from their goal (`learn goal show <goal>` → `why`) for the setting when it fits.
 - Ask for an answer the learner produces, not a choice. Multiple choice only for pure vocabulary or fact recognition.
 - Size: solvable in 2–8 minutes by someone who just read the explanation.
 - State the problem plainly and end the reply with it; the learner's answer comes next. Do not add hints up front.

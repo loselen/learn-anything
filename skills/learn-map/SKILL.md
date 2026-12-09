@@ -36,7 +36,7 @@ For each proposed topic, run `learn topic find <key words of its can-do>`:
 - **overlapping** (one builds on the other) → create your topic and link the two with an edge.
 - **new** → include it in `topics`.
 
-Each new topic must pass the **Atomic-topic rule** (below) and have 2–3 stages of increasing difficulty (learn-activity section 2 says how difficulty rises). Use one lowercase `subject` per field (e.g. `math`, `statistics`, `spanish`), matching existing topics.
+Each new topic must pass the **Atomic-topic rule** (below) and have 2–3 stages of increasing difficulty (learn-activity section 2 says how difficulty rises), with each stage covering only one atomic concept, representation, or variant. Use one lowercase `subject` per field (e.g. `math`, `statistics`, `spanish`), matching existing topics.
 
 ## 4. Apply in one call (`learn map apply`)
 
@@ -110,3 +110,5 @@ A topic is atomic when all five hold:
 3. **≤ ~4 new interacting ideas**, counted against this learner's mastered prerequisites.
 4. **Fits one step**: explanation ≤ 6 min; explanation + activity 5–15 min.
 5. **Diagnosable**: on failure you can name the cause as this topic or one specific prerequisite.
+
+Each stage within a topic must cover only one atomic concept, representation, or variant; split a new representation (such as polynomial inner products) into its own stage or topic.
