@@ -62,6 +62,7 @@ If the stage is `transfer`, the activity is the Pólya look-back task (learn-act
 Size it from the evidence (`learn topic show <topic>` lists recent evidence):
 
 - **First stage, no evidence**: give an instructional explanation, like a good textbook. Use each of these where it aids understanding: why it matters (the problem it solves), a link to what the learner already knows, the core idea and its intuition, a worked example, an analogy, a common misconception, the reasoning between steps spelled out (leave no gap for the learner to infer), and a short summary. Make every sentence help understanding; no filler.
+- **Unverified representation or variant**: treat any representation or variant without verified evidence (`full` or `mastered`) as unknown and give a full instructional explanation rather than assuming transfer from a general definition.
 - **Later stage**: fade to a short reminder or hint toward the new twist.
 - **Strong evidence** (previous stage `full` with `hints=0`, or the learner breezed through the confirm questions): skip to the activity.
 

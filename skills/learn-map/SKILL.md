@@ -57,7 +57,7 @@ Run `learn map apply` (reading JSON from stdin, or `--file <path>`) to create/re
 
 - `id` on `sources` and `topics` is an optional local alias for `links`, `edges`, `goal`, `mastery`, and `evidence`; you can also reference existing topic/source ids directly.
 - Omit `sourceId`/`locator`/`quote` on an edge when no source states it (`inferred`). Add `encompass` (`0`–`1`) only when practising the topic genuinely exercises the prerequisite.
-- Include `mastery` / `evidence` for any existing topics or new topics in `topics` that were probed during `learn-check` (e.g. missed/partial concepts in the gap, or existing topics confirmed known).
+- Include `mastery` / `evidence` for any existing topics or new topics in `topics` that were probed during `learn-check` (e.g. missed/partial concepts in the gap, or existing topics confirmed known). Only mark a concept, representation, or context as known (`mastered`) if `learn-check` explicitly verified it (`full` or `mastered`).
 - From the clarify sentence "wants to be able to **[verb] [one topic]** in order to **[context]**": `goal.text` takes the first bold part, `goal.why` the second.
 - A refused edge (`would create a cycle`) means one edge points the wrong way; fix the direction and re-run.
 - `learn map apply` prints `applied ...`, `goal id=<goal> bloom=<level>`, and saves the roadmap when `roadmapReason` is set. Run `learn roadmap <goal>` if you need the ordered topic titles.

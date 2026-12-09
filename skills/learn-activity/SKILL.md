@@ -77,15 +77,15 @@ Used when the stage label is `transfer` (the mastery task, in a later session th
 
 Pick the one that best tests whether the method moved, not just the procedure. Grade it with the same rubric.
 
-## 6. First-step prompt (check and re-check)
+## 6. First-step prompt and micro-problem (check and re-check)
 
-For fast diagnosis (learn-check probes, re-check reviews), ask how to start, not for a full solution. Give the problem and make clear they don't need to solve it, only say in a sentence or two how they'd begin. Word it freshly each time, for example:
+For fast diagnosis (learn-check probes, re-check reviews), use a **first-step prompt** (ask how to start, not for a full solution — make clear they only need a sentence or two on how they'd begin) or, in `learn-check`, a **short concrete micro-problem** (a quick 1-step check of a specific concept or representation). Word it freshly each time, for example:
 
 > Say you had to add 1/3 and 1/4. No need to finish it; how would you start?
 
-- `full`: a correct, workable first step ("find a common denominator, like 12").
-- `partial`: a vague but heading-the-right-way step ("make the bottoms the same somehow").
-- `misconception`: a first step built on a wrong idea ("add the tops, add the bottoms").
+- `full`: a correct, workable first step ("find a common denominator, like 12") or correct micro-problem answer.
+- `partial`: a vague but heading-the-right-way step ("make the bottoms the same somehow") or minor slip.
+- `misconception`: an answer built on a wrong idea ("add the tops, add the bottoms").
 - `unsure`: "not sure" or skip. Never re-ask it.
 
-Never ask for a worked solution in this format. One richer problem is fine only when it covers 2–3 neighbouring topics at once.
+Never ask for a full worked solution in a first-step prompt. One richer problem is fine only when it covers 2–3 neighbouring topics at once.
