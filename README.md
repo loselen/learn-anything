@@ -4,7 +4,7 @@ learn-anything is a set of agent skills that turns an AI agent into a personal t
 
 1. **Clarifies** the goal with a few quick multiple-choice questions.
 2. **Maps** the topics you need into a prerequisite graph, grounded in real sources (standards, university syllabi, open textbooks).
-3. **Checks** where you are with at most 5 short "how would you start this?" questions, so you don't repeat what you already know.
+3. **Checks** where you are with short "how would you start this?" questions, so you don't repeat what you already know.
 4. **Teaches** in a natural back-and-forth: one explanation and one activity at a time, built on George Pólya's *How to Solve It*, moving on by itself as you answer.
 
 Your progress is kept in one local database, so you can stop at any time, start a new session anywhere, switch between goals, and get reviews when topics start to fade.

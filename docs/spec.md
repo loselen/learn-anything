@@ -42,7 +42,7 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 
 ### Data
 
-- **topics** — atomic topics, each with a can-do statement and 2–3 internal **stages** (knowledge points of increasing difficulty). Stages are stored on the topic, not as graph nodes.
+- **topics** — atomic topics, each with a can-do statement and one or more internal **stages** (knowledge points of increasing difficulty). Stages are stored on the topic, not as graph nodes.
 - **requires** edges — prerequisite relations forming a DAG. Each edge carries an evidence pointer (source + section + verbatim quote) or is marked `inferred`. A sourced edge's quote is **verified** when its source has saved page text and the quote appears in it (compared as in `edge add`). This is derived on every read, not stored, so `source add` again on an old source verifies its genuine quotes. `topic show` (text and JSON) marks every sourced edge whose quote is not verified as `unverified`: no quote, a source without page text, or a quote not in the text.
 - **goals** — target, why, depth (Bloom level), and the set of topics the goal pulls in. Many goals share topics; this shared per-learner graph is the "map".
 - **sources** — title, authors/institution, URL, license, tier, section/page locator, archive.org snapshot, access date, outline (table of contents or unit order as extracted), page text (the page as fetched, in plain text). `source add` requires `--outline`; sources recorded before outlines were required have none. Sources recorded before pages were saved have no page text; `source add` again with the same URL saves it.
@@ -62,7 +62,7 @@ Skills use the `learn-` prefix because agents outside Claude Code don't namespac
 - `source read <source>` prints a saved source's page text; `source read <url>` fetches the page under the same limits and prints its text without saving anything.
 - `edge add --source S --quote Q` refuses unless Q appears in S's saved page text. Both are normalised the same way first (HTML entities decoded, lowercase, curly and straight quotes the same, long and short dashes the same, all whitespace including line breaks one space), then compared as a plain substring. A source without page text is refused with a message to run `source add` again with its URL first.
 - Commands run asynchronously because fetching does; the fetcher is passed into each command, so tests use a fake and never reach the network.
-- When a re-check is needed, `next` lists up to 5 due topics to re-check (deepest first, so implicit credit covers the most prerequisites) and the stop-after-misses rule.
+- When a re-check is needed, `next` lists every due topic chosen for re-check (deepest first, so implicit credit covers the most prerequisites); the agent decides when to stop the re-check.
 
 - Output is compact plain text by default (one line per item) to keep context small; `--json` for scripts, tests and the future app.
 - All mastery, scheduling and inference logic runs inside the CLI, never in the agent's head.
@@ -117,15 +117,15 @@ The tutor teaches in the language the learner writes in, unless the profile over
 
 ### Phase 1 — Clarify
 
-- One multiple-choice question at a time with a free-text option. 3–4 concrete options drawn from the learner's life, not level labels. Options are built from earlier answers; fields the opening message already answers are skipped.
-- Order: **why** (purpose/context) → **target** (something they'll be able to do) → **depth** (gist / use it / master it → Bloom: Understand / Apply–Analyze / Evaluate–Create).
+- One multiple-choice question at a time with a free-text option, as few questions as it takes. Concrete options drawn from the learner's life, not level labels. Options are built from earlier answers; fields the opening message already answers are skipped.
+- Fields: **why** (purpose/context), **target** (something they'll be able to do), **depth** (gist / use it / master it → Bloom: Understand / Apply–Analyze / Evaluate–Create). The agent asks them in the order that fits the conversation; why → target → depth often works.
 - Stop when the agent can fill: *"wants to be able to [verb] [one topic] in order to [context]."*
-- Hard cap 4 questions; then fill gaps with defaults (depth = use it) and tell the learner.
+- Also stop when more questions would tire the learner more than a default would cost; then fill gaps with defaults (depth = use it) and tell the learner.
 - Not asked: learning style, self-rated experience, time budget (keep a deadline only if it comes up), preferred activity type.
 
 ### Phase 2 — Map (draft)
 
-- **Research first:** read 2–4 trustworthy sources with `learn source read <url>`, write down each source's outline (table of contents or unit order, any "prerequisites:" line) and verbatim quotes, then build the chain from those notes. A short sketch from memory may only pick search terms, never serve as the draft map.
+- **Research first:** read enough trustworthy sources to ground the topics, their order and their prerequisites with `learn source read <url>`, write down each source's outline (table of contents or unit order, any "prerequisites:" line) and verbatim quotes, then build the chain from those notes. A short sketch from memory may only pick search terms, never serve as the draft map.
 - The **research brief** is a fixed template in the learn-map skill (inputs: can-do, subject, depth; source tiers and rejection rules; read each page with `learn source read <url>` and copy quotes only from its output, not from another fetch tool, don't cite from memory; exact report format: per source URL, tier, authors/publisher, outline; per prerequisite claim a verbatim quote and locator). Where the harness supports subagents, a research subagent runs the brief and only reports (its one `learn` command is `source read <url>`, which saves nothing); the main agent runs every other `learn` command and never runs `source add` on a URL not fetched and read in that session. Without subagents the main agent follows the same brief inline.
   - Tier A: standards and curricula (e.g. CS2023, Common Core, graded music syllabi, AP/IB), university syllabi / MIT OCW, peer-reviewed open textbooks.
   - Tier B: well-known reference texts (table of contents), LibreTexts.
@@ -138,12 +138,12 @@ The tutor teaches in the language the learner writes in, unless the profile over
 
 #### Atomic topic rule
 
-A topic is atomic when all five hold:
+A topic is atomic when all of these hold:
 
 1. **One can-do statement** — "Given X, the learner does Y." Needing "and" suggests a split.
 2. **One way to fail** — every part of the mastery activity tests the same missing piece.
-3. **≤ ~4 new interacting ideas**, counted against this learner's mastered prerequisites.
-4. **Fits one step** — explanation ≤ 6 min; explanation + activity 5–15 min.
+3. **Few new interacting ideas**: few enough to hold in mind at once, counted against this learner's mastered prerequisites.
+4. **Fits one step** — the explanation and its activity can be taken in together without losing the learner's attention.
 5. **Diagnosable** — on failure the agent can name the cause as this topic or one specific prerequisite.
 
 Merge two topics when no learner would plausibly pass one and fail the other. Split when the learner fails twice for a reason the agent can't pin down. Promote a stage to its own topic when it needs a prerequisite the other stages don't.
@@ -151,14 +151,14 @@ Merge two topics when no learner would plausibly pass one and fail the other. Sp
 ### Phase 3 — Check
 
 - Goal: find the boundary of what the learner knows without tiring or demotivating them.
-- Starting point chosen from clarify answers plus at most one optional self-rating. Self-ratings choose the start only; never recorded as mastery.
-- **At most 5 probes.** Stop after 2 misses, once a passed topic sits directly below a failed one, or whenever the learner says "skip" / "let's just start".
+- No self-rating question. A learner's claim about their level (from clarify or anywhere) may only steer which probe comes first; it never skips the check and never marks anything known. Only graded probes establish what is known.
+- Probe until the learner's knowledge boundary is known: stop once all planned prerequisites and target representations/contexts are mapped, or whenever the learner says "skip" / "let's just start". A single miss in one area doesn't end the check while other areas still need mapping.
 - Start **a little below the middle** of the chain so the learner begins with a success.
-- Mostly "how would you start this?" (first-step) prompts. One richer problem only when it covers 2–3 neighbouring topics. Multiple choice only for vocabulary/fact recognition. Never ask for a full worked solution.
+- Mostly "how would you start this?" (first-step) prompts. One richer problem only when it covers neighbouring topics at once. Multiple choice only for vocabulary/fact recognition. Never ask for a full worked solution.
 - Grading: full / partial / misconception / not sure. "Not sure" carries no penalty and is never re-asked.
 - Inference (`learn check infer`): pass → the topic and its ancestors `inferred-known`; partial → ancestors `inferred-known`, the topic and its descendants `inferred-unknown`; miss → the topic and its descendants `inferred-unknown`. Only open probes (state `unknown`) can be recorded.
-- Wording: before — "a few quick questions so I don't waste your time; skipping is fine"; during — "2 of up to 5"; after a miss — "that's where we'll start", never "wrong"; at the end — say what they already know first.
-- Skip the check and assess during teaching when the chain has ≤ 3 topics, the first probe is missed, or the learner declines.
+- Wording: before — "a few quick questions so I don't waste your time; skipping is fine"; during — never number probes or say how many are left; after a miss — "that's where we'll start", never "wrong"; at the end — say what they already know first.
+- Skip the check and assess during teaching when the learner declines.
 
 ### Phase 4 — Map (final)
 
@@ -170,11 +170,11 @@ Merge two topics when no learner would plausibly pass one and fail the other. Sp
 
 One step = **one stage of one topic**: one explanation + one activity.
 
-- **Review first:** if anything is due, at most one short review activity, choosing the due topic the current learning covers best. After a long gap with many topics due, run a short re-check (≤ 5 probes, check rules) instead.
+- **Review first:** if anything is due, at most one short review activity, choosing the due topic the current learning covers best. After a long gap with many topics due, run a re-check (check rules; the agent decides when to stop) instead.
 - **Transfer before new topics:** a topic awaiting its transfer task is the next step once it is a later UTC day than its last stage pass. On the same day `next` moves on to the next frontier topic and reports the transfer as pending, so the tutor can say it comes next session.
-- **Explanation:** adaptive. Early stages lead with a worked example; later stages fade to a hint; learners with strong evidence go straight to the problem. ≤ 6 minutes. Cites the topic's source and links to it as further reading. Summarise in own words with short attributed quotes; never copy source text (NC licenses matter for a paid app).
+- **Explanation:** adaptive. Early stages lead with a worked example; later stages fade to a hint; learners with strong evidence go straight to the problem. Sized by what the learner needs to understand the stage, not by minutes. Cites the topic's source and links to it as further reading. Summarise in own words with short attributed quotes; never copy source text (NC licenses matter for a paid app).
 - **Activity** (from `learn-activity`): a plain problem adapted to the subject — problems for math/CS, production for languages, analysis for history, performance for music.
-  - Pólya's phases form the **hint ladder**: at most 3 hints, general → specific ("What is the unknown?", "Do you know a related problem?", "Can you solve part of it?"). The answer is shown only if the learner asks after the hints.
+  - Hints only when the learner is stuck or asks, and only as many as they need, general → specific. Pólya's phases form an optional **hint ladder** the agent may use ("What is the unknown?", "Do you know a related problem?", "Can you solve part of it?"). The answer is shown only if the learner asks once hints no longer help.
   - **Look back** ("Can you check the result? Can you use this method for another problem?") is the mastery / transfer task.
 - **Confirm in passing:** inferred-known prerequisites of the step get one quick question each, recorded as `confirm` evidence (see §3).
 - **Grading:** full / partial / misconception / not sure. Evidence is written immediately, so a session can stop at any moment.
@@ -186,7 +186,7 @@ One step = **one stage of one topic**: one explanation + one activity.
 
 - Unit tests for the domain logic (mastery updates, review scheduling, check inference, frontier).
 - Real usage by the author; the evidence log doubles as review data.
-- Later, once skills change often: a few small evals checking only hard limits (clarify ≤ 4 questions, check ≤ 5 probes, CLI used for all state). No full simulated-learner suites.
+- Later, once skills change often: a few small evals checking only hard limits (CLI used for all state). No full simulated-learner suites.
 
 ---
 
