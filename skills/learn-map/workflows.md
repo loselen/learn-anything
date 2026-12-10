@@ -40,5 +40,5 @@ When `learn-teach` finds a gap the map lacks:
 ## Topic split, merge, and roadmap regeneration
 
 - **Merge** two topics when no learner would plausibly pass one and fail the other: `learn topic merge <keep> <drop>`.
-- **Split / Promote** a stage to its own topic when a learner fails the same stage twice for a reason you can't pin down, or when a stage needs its own prerequisite: `learn topic split <topic> --stage <n> --title "<t>" --can-do "<text>" --stage-text "<s1>" --stage-text "<s2>"`, then `learn edge add <new-topic> <its-prereq> ...`.
+- **Split / Promote** a stage to its own topic when a learner fails the same stage twice for a reason you can't pin down, or when a stage needs its own prerequisite: `learn topic split <topic> --stage <n> --title "<t>" --can-do "<text>" --stage-text "<first stage>" [--stage-text "<next stage>" ...]`, then `learn edge add <new-topic> <its-prereq> ...`.
 - **Regenerate** only on a meaningful change (graph edit or failed check): `learn roadmap <goal> --save --reason "<what changed>"` and tell the learner briefly what changed (the output lists `added`, `removed`, `moved`).

@@ -110,7 +110,7 @@ Never repeat the same explanation. Compare the two failed answers and name one c
 3. **The stage itself** (no prerequisite explains it): split the stage into its own topic with finer stages, then teach that:
 
    ```
-   learn topic split <topic> --stage <n> --title "<t>" --can-do "<text>" --stage-text "<easier part>" --stage-text "<harder part>"
+   learn topic split <topic> --stage <n> --title "<t>" --can-do "<text>" --stage-text "<first stage>" [--stage-text "<next stage>" ...]
    ```
 
    The CLI prints the new topic's `id=` and makes it a prerequisite of `<topic>`. Give it a source link and any prerequisite edges it needs (`learn source link`, `learn edge add`).
