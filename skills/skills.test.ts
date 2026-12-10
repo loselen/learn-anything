@@ -116,3 +116,47 @@ describe("skill command examples match the CLI", () => {
     });
   }
 });
+
+// Skill text states the purpose the agent judges by, not a count or range (CODING_STANDARDS.md).
+// "one" is left out: one question or activity per reply is a kept contract, not a cap.
+const NUM = String.raw`(?:\d+|two|three|four|five|six|seven|eight|nine|ten)`;
+const NUMERIC_CAPS = [
+  new RegExp(String.raw`\d+\s?[–-]\s?\d+`, "i"),
+  new RegExp(String.raw`\b(?:at most|at least|up to|no more than)\s~?\s?${NUM}\b`, "i"),
+  /[≤≥]\s?~?\s?\d/,
+  new RegExp(String.raw`\b(?:two|three|four|five|six)\s(?:to|or)\s${NUM}\b`, "i"),
+  new RegExp(
+    String.raw`\b${NUM}\s(?:minutes?|min|probes?|hints?|questions?|sources?|stages?|options?|ideas?|sentences?|lines?)\b`,
+    "i",
+  ),
+];
+// Allowed: CLI output descriptions, section references and examples that are not caps.
+const ALLOWED_COUNTS = [
+  "Output (≤ 25 lines)",
+  "sections 5–6",
+  "compare two sources",
+];
+
+function findNumericCaps(text: string): string[] {
+  let scrubbed = text;
+  for (const allowed of ALLOWED_COUNTS) scrubbed = scrubbed.replaceAll(new RegExp(allowed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "");
+  return scrubbed
+    .split("\n")
+    .filter((line) => NUMERIC_CAPS.some((re) => re.test(line)))
+    .map((line) => line.trim());
+}
+
+describe("skill text has no numeric caps", () => {
+  test("the detector flags a reintroduced cap", () => {
+    expect(findNumericCaps("Pick 3–6 targeted probes.")).toHaveLength(1);
+    expect(findNumericCaps("Give at most 3 hints.")).toHaveLength(1);
+    expect(findNumericCaps("Read two to four sources.")).toHaveLength(1);
+    expect(findNumericCaps("Explanation ≤ 6 min.")).toHaveLength(1);
+  });
+
+  for (const { name, text } of allSkills) {
+    test(`${name} states purposes, not counts`, () => {
+      expect(findNumericCaps(text)).toEqual([]);
+    });
+  }
+});
