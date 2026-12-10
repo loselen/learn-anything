@@ -577,3 +577,118 @@ fn map_apply_rolls_back_on_error_and_supports_file() {
     assert!(store.list_all_topics().unwrap().is_empty());
     assert!(store.list_sources().unwrap().is_empty());
 }
+
+fn topic_add_args<'a>(title: &'a str, stages: &[&'a str]) -> Vec<&'a str> {
+    let mut args = vec![
+        "topic", "add", "--title", title, "--can-do", "Do it", "--subject", "math",
+    ];
+    for s in stages {
+        args.push("--stage");
+        args.push(s);
+    }
+    args
+}
+
+#[test]
+fn topic_add_accepts_any_number_of_non_empty_stages() {
+    let store = SqliteStore::open_in_memory().unwrap();
+    let fetcher = MockFetcher::new();
+
+    run(&store, &fetcher, &topic_add_args("One", &["s1"]), now(), None);
+    let one = run_json(&store, &fetcher, &["topic", "show", "one"], now(), None);
+    assert_eq!(one["stages"], serde_json::json!(["s1"]));
+
+    run(&store, &fetcher, &topic_add_args("Four", &["s1", "s2", "s3", "s4"]), now(), None);
+    let four = run_json(&store, &fetcher, &["topic", "show", "four"], now(), None);
+    assert_eq!(four["stages"], serde_json::json!(["s1", "s2", "s3", "s4"]));
+
+    let none = run_err(&store, &fetcher, &topic_add_args("None", &[]), now(), None);
+    assert!(none.contains("at least 1 --stage"), "{none}");
+
+    let blank = run_err(&store, &fetcher, &topic_add_args("Blank", &["s1", " "]), now(), None);
+    assert!(blank.contains("at least 1 --stage"), "{blank}");
+}
+
+#[test]
+fn map_apply_accepts_a_single_stage_topic_and_rejects_an_empty_stage_list() {
+    let store = SqliteStore::open_in_memory().unwrap();
+    let fetcher = MockFetcher::new();
+
+    let one = serde_json::json!({
+        "topics": [{ "id": "a", "title": "A", "canDo": "A", "subject": "m", "stages": ["only"] }]
+    })
+    .to_string();
+    run(&store, &fetcher, &["map", "apply"], now(), Some(&one));
+    let shown = run_json(&store, &fetcher, &["topic", "show", "a"], now(), None);
+    assert_eq!(shown["stages"], serde_json::json!(["only"]));
+
+    let none = serde_json::json!({
+        "topics": [{ "id": "b", "title": "B", "canDo": "B", "subject": "m", "stages": [] }]
+    })
+    .to_string();
+    let err = run_err(&store, &fetcher, &["map", "apply"], now(), Some(&none));
+    assert!(err.contains("at least 1"), "{err}");
+}
+
+#[test]
+fn next_recheck_lists_every_due_goal_topic_and_sets_no_stop_rule() {
+    let store = SqliteStore::open_in_memory().unwrap();
+    let fetcher = MockFetcher::new();
+
+    run(&store, &fetcher, &topic_add_args("Target", &["s1"]), now(), None);
+    let prereqs = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"];
+    for p in prereqs {
+        run(&store, &fetcher, &topic_add_args(p, &["s1"]), now(), None);
+        run(&store, &fetcher, &["edge", "add", "target", p], now(), None);
+    }
+    let goal = run_json(
+        &store,
+        &fetcher,
+        &[
+            "goal", "add", "--target", "target", "--text", "Do target", "--why", "fun",
+            "--depth", "use",
+        ],
+        now(),
+        None,
+    );
+    let gid = goal["id"].as_str().unwrap().to_string();
+
+    // Every prereq was mastered long ago, so all are due and a re-check is needed.
+    let mut dump = run_json(&store, &fetcher, &["export"], now(), None);
+    let long_ago = (now() - Duration::days(120)).to_rfc3339();
+    dump["mastery"] = serde_json::Value::Array(
+        prereqs
+            .iter()
+            .map(|p| {
+                serde_json::json!({
+                    "topicId": p,
+                    "state": "mastered",
+                    "currentStage": 1,
+                    "stability": 1.0,
+                    "difficulty": 5.0,
+                    "lastReview": long_ago,
+                })
+            })
+            .collect(),
+    );
+    let tmp = std::env::temp_dir().join(format!("learn-recheck-{}.json", std::process::id()));
+    std::fs::write(&tmp, dump.to_string()).unwrap();
+    let store2 = SqliteStore::open_in_memory().unwrap();
+    run(&store2, &fetcher, &["import", tmp.to_str().unwrap()], now(), None);
+    let _ = std::fs::remove_file(&tmp);
+
+    let next = run_json(&store2, &fetcher, &["next", &gid], now(), None);
+    let mut ids: Vec<&str> = next["recheck"]["topics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["topicId"].as_str().unwrap())
+        .collect();
+    ids.sort();
+    assert_eq!(ids, prereqs);
+    assert!(next["recheck"].get("stopAfterMisses").is_none(), "{next}");
+
+    let text = run(&store2, &fetcher, &["next", &gid], now(), None);
+    assert_eq!(text.matches("recheck id=").count(), prereqs.len(), "{text}");
+    assert!(!text.contains("recheck_stop_after_misses"), "{text}");
+}

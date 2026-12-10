@@ -39,6 +39,5 @@ pub const DIFFICULTY_DELTA_FAILURE: f64 = 1.0; // lapse makes the topic harder
 pub const IMPLICIT_CREDIT_CUTOFF: f64 = 0.1; // Math Academy FIRe: stop flowing credit below this
 
 // --- Check / Recheck ---
-pub const MAX_PROBES: usize = 5;
 pub const RECHECK_DUE_COUNT: usize = 5;
 pub const RECHECK_GAP_DAYS: f64 = 30.0;

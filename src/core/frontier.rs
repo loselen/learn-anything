@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 
-use crate::core::constants::{MAX_PROBES, RECHECK_DUE_COUNT, RECHECK_GAP_DAYS};
+use crate::core::constants::{RECHECK_DUE_COUNT, RECHECK_GAP_DAYS};
 use crate::core::graph::{
     ancestors, cmp_by_depth_then_dependents, dependent_counts, depths, goal_subgraph, EdgeLike,
     Subgraph,
@@ -233,8 +233,8 @@ pub fn needs_recheck(due_count: usize, days_since_last_activity: f64) -> bool {
     due_count >= RECHECK_DUE_COUNT || days_since_last_activity >= RECHECK_GAP_DAYS
 }
 
-/// Topics for a re-check after a long gap: at most `MAX_PROBES` due topics of the goal, deepest
-/// first, then lowest R. When none of the goal's topics is due, due topics overall, lowest R first.
+/// Topics for a re-check after a long gap: every due topic of the goal, deepest first, then
+/// lowest R. When none of the goal's topics is due, due topics overall, lowest R first.
 pub fn pick_recheck(due_list: &[DueItem], subgraph: &Subgraph) -> Vec<DueItem> {
     let depth = depths(subgraph);
     let mut in_goal: Vec<DueItem> = due_list
@@ -251,12 +251,10 @@ pub fn pick_recheck(due_list: &[DueItem], subgraph: &Subgraph) -> Vec<DueItem> {
                 .cmp(&depth.get(&a.topic_id).copied().unwrap_or(0))
                 .then_with(|| a.retrievability.total_cmp(&b.retrievability))
         });
-        in_goal.truncate(MAX_PROBES);
         return in_goal;
     }
     let mut all = due_list.to_vec();
     all.sort_by(|a, b| a.retrievability.total_cmp(&b.retrievability));
-    all.truncate(MAX_PROBES);
     all
 }
 

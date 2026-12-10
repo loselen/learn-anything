@@ -15,10 +15,9 @@ use crate::cli::shared::{
 use chrono::{DateTime, Utc};
 
 pub fn validate_stages(list: Vec<String>, name: &str) -> Result<Vec<String>, CliError> {
-    if list.len() < 2 || list.len() > 3 || list.iter().any(|s| s.trim().is_empty()) {
+    if list.is_empty() || list.iter().any(|s| s.trim().is_empty()) {
         return Err(CliError::new(format!(
-            "give 2–3 --{name} values (stages of increasing difficulty), got {}",
-            list.len()
+            "give at least 1 --{name} value, none empty (stages of increasing difficulty)"
         )));
     }
     Ok(list)

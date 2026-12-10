@@ -138,7 +138,7 @@ pub struct Topic {
     pub can_do: String,
     pub title: String,
     pub subject: String,
-    /// 2-3 internal stage descriptions, increasing difficulty.
+    /// At least 1 internal stage description, increasing difficulty.
     pub stages: Vec<String>,
     pub created_at: DateTime<Utc>,
     /// Set when this topic was merged into another; merged topics are hidden from search and planning.

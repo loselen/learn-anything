@@ -24,8 +24,6 @@ use crate::cli::shared::{
 
 use super::goal::next_step;
 
-const MAX_MISSES: usize = 2;
-
 pub fn parse_score(raw: &str) -> Result<Score, CliError> {
     Score::parse(raw).ok_or_else(|| {
         CliError::new(format!(
@@ -250,9 +248,6 @@ pub fn next_cmd(
             ],
         ));
     }
-    if !recheck_items.is_empty() {
-        lines.push(line("", &[f("recheck_stop_after_misses", MAX_MISSES)]));
-    }
     if let Some(ref rev) = review {
         lines.push(review_line(store, rev)?);
     }
@@ -268,7 +263,6 @@ pub fn next_cmd(
     let recheck_json = if needs_recheck {
         json!({
             "topics": recheck_items,
-            "stopAfterMisses": MAX_MISSES,
         })
     } else {
         serde_json::Value::Null
