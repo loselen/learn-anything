@@ -463,6 +463,18 @@ fn topic_find_split_merge_and_profile_export_import_roundtrip() {
     assert_eq!(split_out["id"], "one-sided-limits");
     assert_eq!(split_out["original"]["stages"].as_array().unwrap().len(), 2);
 
+    let blank = run_err(
+        &store,
+        &fetcher,
+        &[
+            "topic", "split", "calculus-limits", "--stage", "1", "--title", "Blank", "--can-do",
+            "Blank", "--stage-text", " ",
+        ],
+        now(),
+        None,
+    );
+    assert!(blank.contains("at least 1 --stage-text value"), "{blank}");
+
     run(
         &store,
         &fetcher,
@@ -627,7 +639,8 @@ fn map_apply_accepts_a_single_stage_topic_and_rejects_an_empty_stage_list() {
     })
     .to_string();
     let err = run_err(&store, &fetcher, &["map", "apply"], now(), Some(&none));
-    assert!(err.contains("at least 1"), "{err}");
+    assert!(err.contains("at least 1 \"stages\" entry for topic 'B'"), "{err}");
+    assert!(!err.contains("--stages"), "{err}");
 }
 
 #[test]

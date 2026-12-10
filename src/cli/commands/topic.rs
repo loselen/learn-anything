@@ -14,10 +14,10 @@ use crate::cli::shared::{
 };
 use chrono::{DateTime, Utc};
 
-pub fn validate_stages(list: Vec<String>, name: &str) -> Result<Vec<String>, CliError> {
+pub fn validate_stages(list: Vec<String>, what: &str) -> Result<Vec<String>, CliError> {
     if list.is_empty() || list.iter().any(|s| s.trim().is_empty()) {
         return Err(CliError::new(format!(
-            "give at least 1 --{name} value, none empty (stages of increasing difficulty)"
+            "give at least 1 {what}, none empty (stages of increasing difficulty)"
         )));
     }
     Ok(list)
@@ -55,7 +55,7 @@ pub fn topic_add(
     stages: Vec<String>,
     now: DateTime<Utc>,
 ) -> Result<Output, CliError> {
-    let stages = validate_stages(stages, "stage")?;
+    let stages = validate_stages(stages, "--stage value")?;
     let topic = create_topic(store, title, can_do, subject, stages, now)?;
     Ok(output(
         vec![line("", &[f("id", topic.id.as_str())])],
@@ -310,7 +310,7 @@ pub fn topic_split(
     stage_texts: Vec<String>,
     now: DateTime<Utc>,
 ) -> Result<Output, CliError> {
-    let stage_texts = validate_stages(stage_texts, "stage-text")?;
+    let stage_texts = validate_stages(stage_texts, "--stage-text value")?;
     store.transaction_with(|s| {
         let original = get_active_topic(s, topic_id)?;
         let count = original.stages.len();

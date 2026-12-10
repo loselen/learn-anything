@@ -160,7 +160,10 @@ pub fn map_apply(
         if t.title.trim().is_empty() || t.can_do.trim().is_empty() || t.subject.trim().is_empty() {
             return Err(CliError::new("topic title, canDo, and subject must be non-empty"));
         }
-        validate_stages(t.stages.clone(), "stages")?;
+        validate_stages(
+            t.stages.clone(),
+            &format!("\"stages\" entry for topic '{}'", t.title),
+        )?;
     }
     for e in &input.edges {
         if !(0.0..=1.0).contains(&e.encompass) {
