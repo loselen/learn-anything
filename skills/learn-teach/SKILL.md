@@ -21,7 +21,7 @@ Output lines, in order (any may be absent):
 
 | Line | Meaning | Do |
 |---|---|---|
-| `recheck=yes`, `recheck id=… title=… r=…`, `recheck_stop_after_misses=<k>` | long gap or many topics due | section 2 (re-check) |
+| `recheck=yes`, `recheck id=… title=… r=…` | long gap or many topics due | section 2 (re-check) |
 | `review id=… title=… retrievability=…` | one topic due | section 3 (review) |
 | `transfer_pending id=… ready=<YYYY-MM-DD>` | that topic passed every stage today; its look-back task counts only from `ready` | mention in passing that you'll come back to it another day, then keep going |
 | `goal complete id=…` | every topic mastered | tell the learner; done |
@@ -45,7 +45,7 @@ Say briefly, in your own words, that it's been a while and you'd like to see wha
    learn evidence add <topic> --score full|partial|misconception|unsure --kind transfer --source review --goal <goal>
    ```
 
-3. Count `misconception` and `unsure` as misses. Stop after `<k>` misses, or when the learner says skip.
+3. Stop when the misses (`misconception`, `unsure`) show enough of what didn't stick, or when the learner says skip.
 
 ## 3. Review
 
@@ -55,7 +55,7 @@ Run one short review activity on the `review` topic: a first-step prompt or a lo
 
 ### 4a. Transfer step
 
-If the stage is `transfer`, the activity is the Pólya look-back task (learn-activity, section 5) and the explanation is at most a one-line reminder. The CLI offers it only once it can count (a later UTC day than the last stage pass).
+If the stage is `transfer`, the activity is the Pólya look-back task (learn-activity, section 5) and the explanation is a brief reminder, if any, so the task still tests whether the learner can use the method on their own. The CLI offers it only once it can count (a later UTC day than the last stage pass).
 
 ### 4b. Explanation
 
@@ -68,7 +68,7 @@ Size it from the evidence (`learn topic show <topic>` lists recent evidence):
 
 Rules:
 
-- One atomic idea or variant per reply; at most ~6 minutes of reading.
+- One atomic idea or variant per reply, short enough to take in before the activity.
 - Summarise the `source` in your own words; short quotes only with attribution; never copy source text.
 - Mention the source as further reading (title, link, locator) in a natural sentence. With no `source` line, say this topic isn't grounded in a source yet.
 
@@ -115,13 +115,13 @@ Never repeat the same explanation. Compare the two failed answers and name one c
 
    The CLI prints the new topic's `id=` and makes it a prerequisite of `<topic>`. Give it a source link and any prerequisite edges it needs (`learn source link`, `learn edge add`).
 
-After 2 or 3, regenerate the roadmap (`learn roadmap <goal> --save --reason "<what changed>"`) and tell the learner in one line why the path changed.
+After 2 or 3, regenerate the roadmap (`learn roadmap <goal> --save --reason "<what changed>"`) and tell the learner briefly why the path changed.
 
 ## 7. Keep going
 
 After recording, write one reply that:
 
-1. reacts to the answer like a teacher would (what they got right, or what to fix), in a sentence or two;
+1. reacts to the answer like a teacher would (what they got right, or what to fix), briefly;
 2. runs `learn next <goal>` and moves straight into that next step: if `confirm` lines are returned, ask the first `confirm` question in its own reply (4c); otherwise give its explanation (sized as in 4b), ending with its single-part activity question.
 
 Never stop to ask whether to continue. Stop only when the learner says stop, the goal is complete, or they change the subject. Everything is already saved, so a closed session loses nothing.

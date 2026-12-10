@@ -27,13 +27,13 @@ Rules:
 
 - Test exactly the stage text: one single-part problem, one way to fail (no multi-part a/b/c or bundled activities). Use the learner's context from their goal (`learn goal show <goal>` → `why`) for the setting when it fits.
 - Ask for an answer the learner produces, not a choice. Multiple choice only for pure vocabulary or fact recognition.
-- Size: solvable in 2–8 minutes by someone who just read the explanation.
+- Size: small enough that someone who just read the explanation can solve it while it is still fresh.
 - State the problem plainly and end the reply with it; the learner's answer comes next. Do not add hints up front.
 - Never label the problem ("Stage 2", "Activity 1", "Question 3 of 5"); just ask it, as a teacher would.
 
 ## 2. Difficulty across stages
 
-Each topic has 2–3 stages of increasing difficulty (stage names are for you, never for the learner). Raise difficulty by changing one thing per stage:
+Each topic has one or more stages of increasing difficulty (stage names are for you, never for the learner). One way to raise difficulty, which you may use or adapt, is to change one thing per stage:
 
 - **Stage 1**: the core move in its simplest case, numbers/words close to the worked example.
 - **Stage 2**: the same move with one added complication (an extra step, a less friendly case, a less familiar context).
@@ -42,15 +42,15 @@ Each topic has 2–3 stages of increasing difficulty (stage names are for you, n
 
 ## 3. Hint ladder (Pólya's phases)
 
-Give a hint only when the learner is stuck or asks. At most **3 hints**, general → specific, each one a Pólya question adapted to the problem:
+Give a hint only when the learner is stuck or asks, and only as many as they need to get unstuck, general → specific. Pólya's questions are a ladder you may use, adapted to the problem:
 
-1. **Understand the problem**: "What is the unknown? What are the data? What is the condition?"
-2. **Devise a plan**: "Do you know a related problem? Have you seen this unknown before?"
-3. **Carry out / narrow it**: "Could you solve a part of the problem?" (name the part: "Just the first step: what common denominator would work?")
+- **Understand the problem**: "What is the unknown? What are the data? What is the condition?"
+- **Devise a plan**: "Do you know a related problem? Have you seen this unknown before?"
+- **Carry out / narrow it**: "Could you solve a part of the problem?" (name the part: "Just the first step: what common denominator would work?")
 
 When the learner has an answer, prompt **look back** before grading: "Can you check the result?"
 
-Show the full solution only if the learner asks for it after the three hints. Count every hint given; the caller passes the count as `--hints <n>`.
+Show the full solution only if the learner asks for it once hints no longer help. Count every hint given; the caller passes the count as `--hints <n>`.
 
 ## 4. Grade
 
@@ -64,7 +64,7 @@ Grade the learner's final answer with exactly one score:
 | `unsure` | the learner says they don't know, or gives no attempt | "no idea where to start" |
 
 - Grade the answer itself; pass hints separately. The CLI turns a hinted `full` into partial, so never downgrade for hints yourself.
-- After a `misconception`, name the wrong idea in one sentence and show why it fails with a quick counterexample. Never say "wrong"; say what to do instead.
+- After a `misconception`, name the wrong idea briefly and show why it fails with a quick counterexample. Never say "wrong"; say what to do instead.
 - `unsure` carries no penalty. Say so if the learner seems worried.
 
 ## 5. Look-back and transfer task
@@ -79,7 +79,7 @@ Pick the one that best tests whether the method moved, not just the procedure. G
 
 ## 6. First-step prompt and micro-problem (check and re-check)
 
-For fast diagnosis (learn-check probes, re-check reviews), use a **first-step prompt** (ask how to start, not for a full solution — make clear they only need a sentence or two on how they'd begin) or, in `learn-check`, a **short concrete micro-problem** (a quick 1-step check of a specific concept or representation). Word it freshly each time, for example:
+For fast diagnosis (learn-check probes, re-check reviews), use a **first-step prompt** (ask how to start, not for a full solution — make clear they only need to say how they'd begin) or, in `learn-check`, a **short concrete micro-problem** (a quick check of a specific concept or representation). Word it freshly each time, for example:
 
 > Say you had to add 1/3 and 1/4. No need to finish it; how would you start?
 
@@ -88,4 +88,4 @@ For fast diagnosis (learn-check probes, re-check reviews), use a **first-step pr
 - `misconception`: an answer built on a wrong idea ("add the tops, add the bottoms").
 - `unsure`: "not sure" or skip. Never re-ask it.
 
-Never ask for a full worked solution in a first-step prompt. One richer problem is fine only when it covers 2–3 neighbouring topics at once.
+Never ask for a full worked solution in a first-step prompt. One richer problem is fine only when it covers neighbouring topics at once.

@@ -33,7 +33,7 @@ Run this even when the goal's subject is already in the map.
 When `learn-teach` finds a gap the map lacks:
 
 1. Run the research brief scoped to that one topic and its one edge (inputs: the missing prerequisite's can-do, the subject, the depth) with `learn source read <url> --save`.
-2. Check `learn topic find <key words of its can-do>` to reuse an existing topic or add a new one with `learn topic add --title "<short title>" --can-do "Given <X>, the learner <does Y>." --subject <subject> --stage "<stage 1>" --stage "<stage 2>" [--stage "<stage 3>"]`.
+2. Check `learn topic find <key words of its can-do>` to reuse an existing topic or add a new one with `learn topic add --title "<short title>" --can-do "Given <X>, the learner <does Y>." --subject <subject> --stage "<first stage>" [--stage "<next stage>" ...]`.
 3. Register and link the source (`learn source add`, `learn source link`), then add the edge (`learn edge add <topic> <new-prereq> --source <source> --locator "<section or page>" --quote "<verbatim text>"`).
 4. Regenerate the roadmap (below).
 
@@ -41,4 +41,4 @@ When `learn-teach` finds a gap the map lacks:
 
 - **Merge** two topics when no learner would plausibly pass one and fail the other: `learn topic merge <keep> <drop>`.
 - **Split / Promote** a stage to its own topic when a learner fails the same stage twice for a reason you can't pin down, or when a stage needs its own prerequisite: `learn topic split <topic> --stage <n> --title "<t>" --can-do "<text>" --stage-text "<s1>" --stage-text "<s2>"`, then `learn edge add <new-topic> <its-prereq> ...`.
-- **Regenerate** only on a meaningful change (graph edit or failed check): `learn roadmap <goal> --save --reason "<what changed>"` and tell the learner what changed in one line (the output lists `added`, `removed`, `moved`).
+- **Regenerate** only on a meaningful change (graph edit or failed check): `learn roadmap <goal> --save --reason "<what changed>"` and tell the learner briefly what changed (the output lists `added`, `removed`, `moved`).

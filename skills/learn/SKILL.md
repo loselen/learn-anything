@@ -42,7 +42,7 @@ To tell existing from new, compare the request with the `goal` lines (`learn goa
 Load each phase skill in order and follow it, passing its output to the next:
 
 1. **learn-clarify** → the can-do sentence, why, depth ("to").
-2. **learn-check** + **learn-activity** (MUST load both) → existing topics from `learn topic find` and 1–3 quick probes to establish what the learner already knows ("from"). It may skip probes if the learner declines or is completely new; either way continue.
+2. **learn-check** + **learn-activity** (MUST load both) → existing topics from `learn topic find` and probes to establish what the learner already knows ("from"). It may skip probes if the learner declines; either way continue.
 3. **learn-map** → single-pass map ("from → to"): sources (`learn source read <url> --save`), topics, edges, goal, initial mastery/evidence, and saved roadmap via `learn map apply`, shown to the learner.
 4. **learn-teach** + **learn-activity** (MUST load both) with the goal id → teaching, step after step.
 
@@ -53,8 +53,8 @@ Move from one phase to the next without asking permission. The learner never has
 - **Keep the lesson flowing.** Every reply ends with something for the learner to answer (a question, a problem, a probe), so their next message is always an answer, never "continue". Never ask "shall we continue?", "ready for the next one?", or similar.
 - **Talk like a teacher, not a form.** No progress counters ("question 2 of 5"), no stage or step labels ("Stage 2", "Step 3"), no section headers in replies, no scripted stock phrases. Use your own words each time.
 - **Save before you ask.** Every result is written to the CLI before the reply that asks the next question. The learner can close the session at any moment, and a new session picks up exactly where they left off.
-- **Stop only when** the learner says stop (close with one line on where they'll pick up), the goal is complete, or they change the subject.
+- **Stop only when** the learner says stop (close briefly with where they'll pick up), the goal is complete, or they change the subject.
 - Goals are never deleted. Never mention or nag about goals the learner hasn't touched; an old goal is simply one they can return to.
 - One question at a time, and one idea per reply.
-- **Visualize only when the idea needs it:** a structure, a process or flow, something spatial or geometric, a relation between quantities, or a comparison. Otherwise add no visual. At most one visual at a time.
+- **Visualize only when the idea needs it:** a structure, a process or flow, something spatial or geometric, a relation between quantities, or a comparison. Otherwise add no visual. Show only the visual the current idea needs.
 - **Pick the visual tool in order.** If your harness gives you a tool that renders a visual (an artifact or HTML page, a diagram tool, a chart tool), use it. Else, if the chat renders Mermaid code blocks, use Mermaid. Else, add no visual. Never draw ASCII art diagrams.

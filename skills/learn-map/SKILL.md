@@ -25,7 +25,7 @@ Never add a URL you haven't fetched and read in this session; a source you know 
 
 **Find every source with a web search run in this session**, then read it with `learn source read <url> --save`. Saving `page_text` here lets `learn map apply` reuse it without re-fetching. Never use a URL recalled from memory, even if you fetch it.
 
-**No network:** only when `learn source read` cannot reach the network. A failed search is no excuse: search again with other terms. With no search tool, treat it as no network: never fall back on URLs you know. Without network, map from your own knowledge, add no sources, leave every edge inferred, and tell the learner in one line: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." `learn status` lists the goal as `ungrounded` until "Ground an ungrounded goal" (`workflows.md`) runs in a later session.
+**No network:** only when `learn source read` cannot reach the network. A failed search is no excuse: search again with other terms. With no search tool, treat it as no network: never fall back on URLs you know. Without network, map from your own knowledge, add no sources, leave every edge inferred, and tell the learner: "This map isn't grounded in sources yet; I'll check it against real curricula in a session with web access." `learn status` lists the goal as `ungrounded` until "Ground an ungrounded goal" (`workflows.md`) runs in a later session.
 
 ## 3. Build the gap ("from → to")
 
@@ -36,7 +36,7 @@ For each proposed topic, run `learn topic find <key words of its can-do>`:
 - **overlapping** (one builds on the other) → create your topic and link the two with an edge.
 - **new** → include it in `topics`.
 
-Each new topic must pass the **Atomic-topic rule** (below) and have 2–3 stages of increasing difficulty (learn-activity section 2 says how difficulty rises), with each stage covering only one atomic concept, representation, or variant. Use one lowercase `subject` per field (e.g. `math`, `statistics`, `spanish`), matching existing topics.
+Each new topic must pass the **Atomic-topic rule** (below) and have one or more stages of increasing difficulty (learn-activity section 2 says how difficulty rises), with each stage covering only one atomic concept, representation, or variant. Use one lowercase `subject` per field (e.g. `math`, `statistics`, `spanish`), matching existing topics.
 
 ## 4. Apply in one call (`learn map apply`)
 
@@ -64,14 +64,14 @@ Run `learn map apply` (reading JSON from stdin, or `--file <path>`) to create/re
 
 ## 5. Show the plan and start teaching
 
-1. Tell the learner the plan in a few conversational sentences, in their language: what they already know, the path ahead in plain titles, and where you're starting. No ids, no states, no stage counts, no fixed layout.
+1. Tell the learner the plan briefly and conversationally, in their language: what they already know, the path ahead in plain titles, and where you're starting. No ids, no states, no stage counts, no fixed layout.
 2. Go straight on to **learn-teach** + **learn-activity** (MUST load both) in the same reply; don't ask whether to start.
 
 ## Research brief
 
 Inputs: the can-do sentence, the subject, the depth.
 
-1. Web-search in this session, then **read** 2–4 trustworthy sources from the results with `learn source read <url> --save`. Never use a URL recalled from memory, even if you fetch it. Copy outlines and quotes only from its output, not from another fetch tool, whose text may differ. Don't cite from memory: report only what you read.
+1. Web-search in this session, then **read** enough trustworthy sources from the results to ground the topics, their order and their prerequisites with `learn source read <url> --save`. Never use a URL recalled from memory, even if you fetch it. Copy outlines and quotes only from its output, not from another fetch tool, whose text may differ. Don't cite from memory: report only what you read.
    PDF sources are accepted; take page numbers for the locator from the `[page N]` lines in the text.
 2. From each page's text, extract the topics and their order (a curriculum's sequence, a syllabus's week order, a textbook's table of contents, any "prerequisites:" or "before this you should know" line).
 
@@ -103,12 +103,12 @@ One `SOURCE` block per source; one claim line per prerequisite a source states.
 
 ## Atomic-topic rule
 
-A topic is atomic when all five hold:
+A topic is atomic when all of these hold:
 
 1. **One can-do**: "Given X, the learner does Y." Needing "and" suggests a split.
 2. **One way to fail**: every part of its mastery activity tests the same missing piece.
-3. **≤ ~4 new interacting ideas**, counted against this learner's mastered prerequisites.
-4. **Fits one step**: explanation ≤ 6 min; explanation + activity 5–15 min.
+3. **Few new interacting ideas**: few enough to hold in mind at once, counted against this learner's mastered prerequisites.
+4. **Fits one step**: the explanation and its activity can be taken in together without losing the learner's attention.
 5. **Diagnosable**: on failure you can name the cause as this topic or one specific prerequisite.
 
 Each stage within a topic must cover only one atomic concept, representation, or variant; split a new representation (such as polynomial inner products) into its own stage or topic.
